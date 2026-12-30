@@ -123,6 +123,13 @@ const AppShell = () => {
 
       {!showIntro && (
         <>
+      <div
+        role="region"
+        aria-label="Demo Mode"
+        className="relative z-40 bg-[#080A0C] text-[#FFD21F] border-b border-[#FFD21F]/30 px-4 py-1.5 text-[11px] font-mono tracking-wider uppercase text-center"
+      >
+        DEMO MODE · Sample DPS Pune data for Parent, School &amp; Driver flows (no live backend required)
+      </div>
       <header className="sticky top-0 z-30 bg-white/92 border-b border-[#DCE7F7] shadow-xs">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <button
