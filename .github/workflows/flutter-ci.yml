@@ -59,7 +59,7 @@ jobs:
 
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flutter-coverage
           path: apps/mobile/coverage/lcov.info
@@ -95,7 +95,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Upload Android APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trackit-android-apk
           path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
@@ -124,7 +124,7 @@ jobs:
         run: flutter build web --release
 
       - name: Upload Flutter Web artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trackit-flutter-web
           path: apps/mobile/build/web
