@@ -1,5 +1,8 @@
 # TrackIT
 
+[![Flutter CI](https://github.com/Aryan010N/TrackIT/actions/workflows/flutter-ci.yml/badge.svg?branch=main)](https://github.com/Aryan010N/TrackIT/actions/workflows/flutter-ci.yml)
+[![Prototype Web CI](https://github.com/Aryan010N/TrackIT/actions/workflows/prototype-ci.yml/badge.svg?branch=main)](https://github.com/Aryan010N/TrackIT/actions/workflows/prototype-ci.yml)
+
 School transport safety, tracking, and operations platform built as a multi-sided vertical SaaS for Indian K–12 transport.
 
 ## Problem Statement
@@ -331,32 +334,33 @@ stateDiagram-v2
 | **Insurance Commission** | Referral/broker commission on bundled policies | Vehicle owners and parents (optional child safety) |
 | **Marketplace Fee** | Placement or verification fee for driver hiring/substitutes | Schools and transport vendors |
 
-## Suggested Repository Structure
+## Repository Structure
 
 ```text
 TrackIT/
+├── .github/
+│   ├── workflows/
+│   │   ├── flutter-ci.yml      # Flutter analyze, test, coverage, Android APK & Web builds
+│   │   ├── prototype-ci.yml    # Web prototype typecheck, unit tests & Vite build
+│   │   └── release.yml         # Tag-based CD release (APK + Web bundle)
+│   └── dependabot.yml          # Weekly pub/npm & monthly Actions updates
 ├── apps/
-│   ├── mobile/                 # Flutter app (Parent & Driver modes)
-│   │   ├── lib/
-│   │   │   ├── core/           # Auth, networking, offline queue, theme
-│   │   │   ├── features/
-│   │   │   │   ├── parent/     # Live map, alerts, leave, multi-child, UPI fees
-│   │   │   │   ├── driver/     # Active route, trip logs, delay broadcast, fees
-│   │   │   │   └── shared/     # SOS, profile, verification badges
-│   │   │   └── main.dart
-│   │   └── pubspec.yaml
-│   └── admin-dashboard/        # Next.js / React + TypeScript web dashboard
-│       ├── src/
-│       │   ├── app/            # Routes: fleet, attendance, compliance, incidents, vendors
-│       │   ├── components/
-│       │   └── lib/            # Firebase client config, map helpers
-│       └── package.json
-├── firebase/
-│   ├── functions/              # TypeScript Cloud Functions (geofence, alerts, webhooks)
-│   ├── firestore.rules         # Role-based access control rules
-│   ├── database.rules.json     # RTDB telemetry rules
-│   └── firestore.indexes.json
-├── docs/                       # Architecture notes, API specs, hardware setup
+│   └── mobile/                 # Flutter prototype (Parent, School & Driver workspaces)
+│       ├── lib/
+│       │   ├── theme/          # Brand colors and Material theme
+│       │   ├── models/         # Route, student, driver, alert, optimization models
+│       │   ├── data/           # DPS Pune seed data
+│       │   ├── utils/          # Haversine, fuel-optimal routing, ETA, INR formatting
+│       │   ├── state/          # TransportController (live simulation, scans, alerts)
+│       │   ├── widgets/        # TransitMap, SchoolBusProgressBar, modals, status cards
+│       │   ├── screens/        # Splash, HomeShell, Parent, School, Driver screens
+│       │   └── main.dart
+│       ├── test/               # Unit and widget tests
+│       └── pubspec.yaml
+├── prototype/                  # React + Vite + TypeScript web prototype
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.ts
 └── README.md
 ```
 
@@ -376,13 +380,46 @@ TrackIT/
    - Verified-driver marketplace, bundled insurance hooks, and compliance document generator.
    - Multi-vendor aggregator REST API for external ERPs.
 
+## CI/CD & Branching
+
+GitHub Actions workflows enforce quality gates with least-privilege permissions (`contents: read` by default), concurrency cancellation for superseded runs, and artifact retention:
+
+| Workflow | Trigger | Checks & Outputs |
+| :--- | :--- | :--- |
+| [flutter-ci.yml](.github/workflows/flutter-ci.yml) | Push (`main`, `feat/**`, `fix/**`, `chore/**`) & PRs touching `apps/mobile/**` | `flutter pub get`, `flutter analyze`, `flutter test --coverage`, release Android APK artifact, Flutter Web artifact |
+| [prototype-ci.yml](.github/workflows/prototype-ci.yml) | Push & PRs touching `prototype/**` | `bun install --frozen-lockfile`, `tsc --noEmit`, `transportLogic.test.ts`, Vite production build (`dist` artifact) |
+| [release.yml](.github/workflows/release.yml) | Version tags (`v*.*.*`) or manual dispatch | Runs Flutter quality gates, builds APK + zipped Web bundle, publishes GitHub Release on tag push |
+
+Dependency updates are automated via [dependabot.yml](.github/dependabot.yml) for `pub` (`/apps/mobile`), `npm` (`/prototype`), and `github-actions` (`/`).
+
+**Branch & release workflow:**
+- Keep `main` protected and merge changes via pull requests once CI checks pass.
+- Work on feature branches such as `feat/flutter-app`, `feat/firebase-backend`, or `fix/<issue>`.
+- Push a semver tag (for example `git tag v0.1.0 && git push origin v0.1.0`) to trigger automated release artifacts.
+
 ## Getting Started
 
-> Repository is currently initialized at the documentation and architecture stage. Add the Flutter app under `apps/mobile`, the web dashboard under `apps/admin-dashboard`, and Firebase configuration under `firebase/`.
+### Flutter App (`apps/mobile`)
+```bash
+cd apps/mobile
+flutter pub get
+flutter run
+```
+
+Run checks and tests:
+```bash
+flutter analyze
+flutter test
+```
+
+### Web Prototype (`prototype`)
+```bash
+cd prototype
+npm install
+npm run dev
+```
 
 ### Prerequisites
 - Flutter SDK (3.x+)
-- Node.js (20.x+) & npm/pnpm
-- Firebase CLI (`npm install -g firebase-tools`)
-- Google Maps API key (Maps SDK, Routes API)
-- Firebase project with Auth, Firestore, Realtime Database, Storage, Functions, and Cloud Messaging enabled
+- Node.js (20.x+) & npm/bun
+- Optional for live maps/backend integration: Google Maps API key and Firebase project (Auth, Firestore, Realtime Database, Storage, Functions, Cloud Messaging)
