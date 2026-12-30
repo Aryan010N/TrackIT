@@ -93,29 +93,6 @@ const AppShell = () => {
         )}
       </div>
 
-      {/* Visible Demo Mode banner */}
-      {!showIntro && (
-        <div
-          role="note"
-          className="relative z-40 bg-[#080A0C] text-[#FFD21F] border-b border-[#FFD21F]/30 px-4 py-1.5 text-[11px] sm:text-xs font-semibold tracking-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#FFD21F] animate-pulse" aria-hidden="true" />
-            DEMO MODE — SAMPLE DATA
-          </span>
-          <span className="text-[#9A9FA3] font-normal hidden sm:inline">
-            Interactive showcase for Parent, School &amp; Driver flows (no live backend connected).
-          </span>
-          <button
-            type="button"
-            onClick={resetDemoData}
-            className="underline text-[#F5F5F2] hover:text-[#FFD21F] font-semibold"
-          >
-            Reset demo
-          </button>
-        </div>
-      )}
-
       {mapsQuotaExceeded && (
         <div className="relative z-50 bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 shadow-sm">
           <span>
