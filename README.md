@@ -356,13 +356,11 @@ TrackIT/
 ├── apps/
 │   ├── mobile/                 # Flutter app (Parent, School & Driver — dark obsidian + #FFD21F theme)
 │   │   ├── lib/
-│   │   │   ├── theme/          # Samarth-inspired high-contrast safety theme
-│   │   │   ├── models/         # Route, student, driver, alert, optimization models
-│   │   │   ├── data/           # DPS Pune seed data
-│   │   │   ├── utils/          # Haversine, fuel-optimal routing, ETA, INR formatting
-│   │   │   ├── state/          # TransportController (live simulation, scans, alerts)
-│   │   │   ├── widgets/        # TransitMap, SchoolBusProgressBar, modals, status cards
-│   │   │   ├── screens/        # Splash, HomeShell, Parent, School, Driver screens
+│   │   │   ├── core/           # theme, models, seed data, logic, controller, shared widgets (map, timeline, comparison, savings chart, scan modal)
+│   │   │   ├── parent/         # Parent module (live ETA, medical profile, route comparison, absence, alerts)
+│   │   │   ├── school/         # School module (fleet map, round-trip savings chart, biometric roster, alerts)
+│   │   │   ├── driver/         # Driver module (emergency alerts, stop sequence, scan simulator modal)
+│   │   │   ├── shell/          # SplashScreen & HomeShell (Demo Mode banner, siren silence bar, sound toggle)
 │   │   │   └── main.dart
 │   │   ├── test/               # Unit and widget tests
 │   │   └── pubspec.yaml

@@ -53,12 +53,14 @@ This document defines team ownership, deliverables, and the full task backlog re
 - [x] Port core seed data, Haversine/route optimization, ETA, attendance, and alert logic into Dart
 - [x] Implement initial Parent, School, and Driver screens with live simulation and `TransitMap`
 - [x] Apply Samarth's dark obsidian + `#FFD21F` safety yellow theme to `apps/mobile/`
-- [ ] **Port Soham's new JS modules into Flutter:**
-  - [ ] `AlertTimeline` widget (timestamped status progression for sickness/SOS/accident alerts)
-  - [ ] `RouteComparisonCard` widget (before vs. after road distance, fuel, CO₂, time)
-  - [ ] `ScanSimulatorModal` (interactive RFID/biometric verification flow)
-  - [ ] Student medical profile badges/cards on Parent, School, and Driver views
-  - [ ] Audio chimes, accident siren with silence control, and TTS scan announcements (`audioplayers` / `flutter_tts`)
+- [x] **Port Soham's new JS modules into Flutter (`lib/core/`, `lib/parent/`, `lib/school/`, `lib/driver/`, `lib/shell/`):**
+  - [x] `AlertTimelineWidget` (timestamped status progression for sickness/SOS/accident alerts)
+  - [x] `RouteComparisonCard` widget (before vs. after distance, fuel, CO₂, cost)
+  - [x] `RouteSavingsChart` widget (fleet round-trip distance & fuel savings)
+  - [x] `ScanSimulatorModal` (interactive RFID / Fingerprint / Face verification flow; BLE removed to match `f6c5b8e`)
+  - [x] Student medical profile badges/cards on Parent and Driver views
+  - [x] Accident siren active bar with **Silence** control & Demo Mode banner
+  - [ ] Native device audio chimes/siren & TTS playback (`audioplayers` / `flutter_tts`)
 - [ ] **Polish UI to match Samarth's specs:** Bundle custom fonts, add animated pulse on active SOS/accident alerts, refine card borders/corner ticks and spacing
 - [ ] **Add missing prototype screens/flows:** Driver trip logs (odometer/fuel/maintenance), compliance expiry list, private-operator UPI fee screen, multi-child switching polish
 
