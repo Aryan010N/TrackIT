@@ -27,7 +27,8 @@ This document defines team ownership, deliverables, and the full task backlog re
 - [x] Road distance optimization and route comparison logic (`RouteComparisonCard.jsx`)
 - [x] Student RFID / Fingerprint / Face Match / BLE scan simulation (`ScanSimulatorModal.jsx`)
 - [x] Student medical profiles and alert timeline (`AlertTimeline.jsx`)
-- [x] Audio-visual accident siren with silence control & TTS scan announcements (`soundEffects.js`)
+- [x] Audio-visual accident siren with silence control, TTS scan announcements & intro/forum chimes (`soundEffects.js`)
+- [x] Rebranded web prototype from SafarSafe to **TrackIT** with 3D background (`Scene3DBackground.jsx`, `three: ^0.188.0`) and `ForumIntroOverlay.jsx` (`0d6a8c7`)
 - [ ] **Fee ledger module spec (private operators only):** Define invoice generation, reminders, UPI payment states (`pending | paid | overdue`), and receipt data (school-contracted vehicles stay bundled with school fees)
 - [ ] **Compliance module spec:** Define document schemas and expiry alert thresholds (`DL`, `RC`, `fitness`, `permit`, `insurance`, `bg_check`)
 - [ ] **Substitute-driver & leave workflow rules:** Define alert payloads when a driver/vehicle changes mid-week or a student marks leave before dispatch
@@ -76,7 +77,7 @@ This document defines team ownership, deliverables, and the full task backlog re
 - [x] GitHub Actions CI for JavaScript web prototype (`lint`, unit tests, Vite build)
 - [x] Tag-based CD release workflow (`release.yml`) and Dependabot config
 - [ ] Add unit & widget tests for every newly ported module (`AlertTimeline`, `RouteComparisonCard`, medical profiles, audio toggle)
-- [ ] Field-test on physical Android devices (GPS drift, background survival, contrast in daylight, audio volume)
+- [ ] Field-test on physical Android devices (GPS drift, background survival, contrast in daylight, audio volume) — **Dhanraj: pull `main` and verify latest `prototype/` (`0d6a8c7`) + `apps/mobile/` changes**
 - [ ] Tag and publish final release APK (`v1.0.0`) via GitHub Releases for PBL demo
 
 ---

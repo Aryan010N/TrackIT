@@ -121,7 +121,7 @@ flowchart TB
 | Layer | Technology | Rationale |
 | :--- | :--- | :--- |
 | **Mobile Apps (Parent & Driver)** | Flutter (Dart), Riverpod / Bloc | Single codebase for Android (primary market) and iOS; strong background location and BLE plugin ecosystem |
-| **Web Prototype** | React 19 + Vite + **JavaScript** (`jsconfig.json`) + Tailwind CSS | Primary web reference for application modules (`AlertTimeline`, `RouteComparisonCard`, `ScanSimulatorModal`, Web Audio siren & TTS) |
+| **Web Prototype** | React 19 + Vite + **JavaScript** (`jsconfig.json`) + Tailwind CSS + Three.js | Primary web reference for TrackIT modules (`AlertTimeline`, `RouteComparisonCard`, `ScanSimulatorModal`, `Scene3DBackground`, `ForumIntroOverlay`, Web Audio siren, TTS & intro chimes) |
 | **3D Landing & UI System** | React 19 + Vite + Three.js + Lenis | Scroll-driven 3D showcase and visual design tokens (`#080A0C` obsidian + `#FFD21F` school-bus yellow) applied to Flutter |
 | **Authentication** | Firebase Auth | Phone OTP for parents/drivers; email/password (or SSO) with custom role claims for school/platform admins |
 | **Structured Database** | Cloud Firestore | Document model fits schools, vendors, routes, students, attendance, compliance records, and fee ledgers with real-time listeners |
@@ -371,10 +371,10 @@ TrackIT/
 │       └── package.json
 ├── docs/
 │   └── TEAM_TASKS.md           # Roles, deliverables, task backlog & collaborator sync workflow
-├── prototype/                  # JavaScript (React + Vite + jsconfig) web prototype (SafarSafe modules)
+├── prototype/                  # JavaScript (React + Vite + jsconfig) web prototype (TrackIT modules)
 │   ├── src/
-│   │   ├── components/         # ParentView, SchoolView, DriverView, AlertTimeline, RouteComparisonCard, ScanSimulatorModal
-│   │   ├── utils/              # transportLogic.js, soundEffects.js (siren + TTS), unit tests
+│   │   ├── components/         # ParentView, SchoolView, DriverView, AlertTimeline, RouteComparisonCard, ScanSimulatorModal, Scene3DBackground, ForumIntroOverlay
+│   │   ├── utils/              # transportLogic.js, soundEffects.js (siren, TTS & intro chimes), unit tests
 │   │   └── data/seedData.js
 │   ├── jsconfig.json
 │   ├── package.json
