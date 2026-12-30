@@ -46,14 +46,14 @@ class TransitMap extends StatelessWidget {
         : routes.where((r) => r.id == activeRouteId).toList();
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF4FC),
-          border: Border.all(color: AppColors.line),
-          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFF0D1114),
+          border: Border.all(color: AppColors.lineStrong),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Stack(
           children: [
@@ -64,7 +64,9 @@ class TransitMap extends StatelessWidget {
                   optimizations: optimizations,
                   activeRouteId: activeRouteId,
                   highlightStopId: highlightStopId,
-                  alerts: alerts.where((a) => a.status != AlertStatus.resolved).toList(),
+                  alerts: alerts
+                      .where((a) => a.status != AlertStatus.resolved)
+                      .toList(),
                 ),
               ),
             ),
@@ -75,9 +77,9 @@ class TransitMap extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.line),
+                  color: AppColors.ink2.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.lineStrong),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -101,11 +103,11 @@ class TransitMap extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final route in routes) ...[
+                      for (final route in routes)
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(6),
                             onTap: onSelectRoute == null
                                 ? null
                                 : () => onSelectRoute!(route.id),
@@ -117,8 +119,8 @@ class TransitMap extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: route.id == activeRouteId
                                     ? routeColorForId(route.id)
-                                    : Colors.white.withValues(alpha: 0.94),
-                                borderRadius: BorderRadius.circular(8),
+                                    : AppColors.ink2.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
                                   color: route.id == activeRouteId
                                       ? routeColorForId(route.id)
@@ -129,9 +131,9 @@ class TransitMap extends StatelessWidget {
                                 '${route.code} · ${(route.progress * 100).round()}%',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   color: route.id == activeRouteId
-                                      ? Colors.white
+                                      ? AppColors.canvas
                                       : AppColors.ink,
                                   fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
@@ -139,7 +141,6 @@ class TransitMap extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -151,9 +152,9 @@ class TransitMap extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.line),
+                  color: AppColors.ink2.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.lineStrong),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -217,7 +218,7 @@ class _LegendDash extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 2, color: const Color(0xFF94A3B8)),
+        Container(width: 10, height: 2, color: AppColors.inkSubtle),
         const SizedBox(width: 4),
         Text(
           label,
@@ -302,9 +303,9 @@ class _TransitMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Background subtle grid
+    // Dark tactical grid
     final gridPaint = Paint()
-      ..color = const Color(0xFFD6E4F7)
+      ..color = const Color(0xFF1A2026)
       ..strokeWidth = 1;
     const step = 36.0;
     for (double x = 0; x < size.width; x += step) {
@@ -314,9 +315,9 @@ class _TransitMapPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    // Soft river / arterial shape for geographic context
+    // Subtle river / arterial corridor
     final riverPaint = Paint()
-      ..color = const Color(0xFFDCEBFC)
+      ..color = const Color(0xFF161E24)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 18
       ..strokeCap = StrokeCap.round;
@@ -351,7 +352,7 @@ class _TransitMapPainter extends CustomPainter {
           canvas,
           origPath,
           Paint()
-            ..color = const Color(0xFF94A3B8).withValues(alpha: isSelected ? 0.9 : 0.4)
+            ..color = AppColors.inkSubtle.withValues(alpha: isSelected ? 0.8 : 0.35)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.0,
         );
@@ -374,7 +375,7 @@ class _TransitMapPainter extends CustomPainter {
       canvas.drawPath(
         activePath,
         Paint()
-          ..color = baseColor.withValues(alpha: isSelected ? 0.2 : 0.08)
+          ..color = baseColor.withValues(alpha: isSelected ? 0.22 : 0.08)
           ..style = PaintingStyle.stroke
           ..strokeWidth = isSelected ? 10 : 6
           ..strokeCap = StrokeCap.round
@@ -415,21 +416,17 @@ class _TransitMapPainter extends CustomPainter {
           canvas.drawCircle(
             pt,
             15,
-            Paint()..color = AppColors.warning.withValues(alpha: 0.22),
+            Paint()..color = AppColors.brand.withValues(alpha: 0.22),
           );
         }
 
         if (stop.isSchool) {
-          canvas.drawCircle(
-            pt,
-            10,
-            Paint()..color = AppColors.brandDeep,
-          );
+          canvas.drawCircle(pt, 10, Paint()..color = AppColors.brand);
           canvas.drawCircle(
             pt,
             10,
             Paint()
-              ..color = Colors.white
+              ..color = AppColors.canvas
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2,
           );
@@ -439,16 +436,16 @@ class _TransitMapPainter extends CustomPainter {
             isHighlighted ? 7.5 : (isSkipped ? 5.5 : 6.0),
             Paint()
               ..color = isSkipped
-                  ? const Color(0xFFE2E8F0)
-                  : (isHighlighted ? AppColors.warning : Colors.white),
+                  ? AppColors.surfaceElevated
+                  : (isHighlighted ? AppColors.brand : AppColors.ink2),
           );
           canvas.drawCircle(
             pt,
             isHighlighted ? 7.5 : (isSkipped ? 5.5 : 6.0),
             Paint()
               ..color = isSkipped
-                  ? const Color(0xFF94A3B8)
-                  : (isHighlighted ? AppColors.warning : baseColor)
+                  ? AppColors.inkSubtle
+                  : (isHighlighted ? AppColors.brand : baseColor)
               ..style = PaintingStyle.stroke
               ..strokeWidth = isSelected ? 2.4 : 1.6,
           );
@@ -464,9 +461,9 @@ class _TransitMapPainter extends CustomPainter {
                 fontWeight: stop.isSchool || isHighlighted
                     ? FontWeight.w700
                     : FontWeight.w600,
-                color: isSkipped ? const Color(0xFF64748B) : AppColors.ink,
+                color: isSkipped ? AppColors.inkSubtle : AppColors.ink,
                 decoration: isSkipped ? TextDecoration.lineThrough : null,
-                backgroundColor: Colors.white.withValues(alpha: 0.85),
+                backgroundColor: AppColors.canvas.withValues(alpha: 0.84),
               ),
             ),
             textDirection: TextDirection.ltr,
@@ -484,31 +481,30 @@ class _TransitMapPainter extends CustomPainter {
         canvas.drawCircle(
           busPos,
           18,
-          Paint()..color = AppColors.danger.withValues(alpha: 0.25),
+          Paint()..color = AppColors.danger.withValues(alpha: 0.28),
         );
       }
       canvas.drawCircle(
         busPos,
-        isSelected ? 11.5 : 9,
-        Paint()
-          ..color = hasAlert ? AppColors.danger : baseColor,
+        isSelected ? 12 : 9.5,
+        Paint()..color = hasAlert ? AppColors.danger : baseColor,
       );
       canvas.drawCircle(
         busPos,
-        isSelected ? 11.5 : 9,
+        isSelected ? 12 : 9.5,
         Paint()
-          ..color = Colors.white
+          ..color = AppColors.canvas
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2,
+          ..strokeWidth = 2.0,
       );
 
       final busLabel = TextPainter(
         text: TextSpan(
           text: route.code,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 7.5,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            color: hasAlert ? Colors.white : AppColors.canvas,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -521,7 +517,5 @@ class _TransitMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TransitMapPainter oldDelegate) {
-    return true;
-  }
+  bool shouldRepaint(covariant _TransitMapPainter oldDelegate) => true;
 }

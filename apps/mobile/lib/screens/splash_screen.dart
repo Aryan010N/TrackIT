@@ -38,7 +38,7 @@ class SplashScreen extends StatelessWidget {
                     child: const Icon(
                       Icons.directions_bus_filled_rounded,
                       size: 36,
-                      color: Colors.white,
+                      color: AppColors.onBrand,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -92,7 +92,7 @@ class SplashScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   _RoleCard(
                     icon: Icons.local_shipping_rounded,
-                    color: AppColors.brandDeep,
+                    color: AppColors.routeR11,
                     title: 'Driver Console',
                     subtitle: 'Optimized stop sequence, scanner actions & one-tap emergency broadcast',
                     onTap: () => onEnter(StakeholderRole.drivers),

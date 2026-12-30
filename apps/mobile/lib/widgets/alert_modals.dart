@@ -173,6 +173,7 @@ Future<void> showSafetyAlertModal(
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: isSickness ? AppColors.warning : AppColors.danger,
+                  foregroundColor: isSickness ? AppColors.onBrand : Colors.white,
                 ),
                 onPressed: () {
                   final text = noteController.text.trim();

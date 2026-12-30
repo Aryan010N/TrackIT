@@ -37,7 +37,7 @@ class HomeShell extends StatelessWidget {
               ),
               child: const Icon(
                 Icons.directions_bus_filled_rounded,
-                color: Colors.white,
+                color: AppColors.onBrand,
                 size: 18,
               ),
             ),
@@ -73,9 +73,10 @@ class HomeShell extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.brand,
+                foregroundColor: AppColors.onBrand,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 minimumSize: Size.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: controller.toggleSimulation,
               icon: Icon(
@@ -107,7 +108,7 @@ class HomeShell extends StatelessWidget {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navIndex,
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.ink2,
         indicatorColor: AppColors.brandSoft,
         onDestinationSelected: (index) {
           controller.setRole(StakeholderRole.values[index]);

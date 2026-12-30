@@ -374,7 +374,7 @@ class _DriverScreenState extends State<DriverScreen> {
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: _scanMethod == method
-                                  ? Colors.white
+                                  ? AppColors.onBrand
                                   : AppColors.inkMuted,
                             ),
                           ),

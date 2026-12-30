@@ -154,8 +154,9 @@ class _SchoolScreenState extends State<SchoolScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
+            color: active ? AppColors.surfaceElevated : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
+            border: active ? Border.all(color: AppColors.brandBorder) : null,
           ),
           alignment: Alignment.center,
           child: Text(
@@ -449,7 +450,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: _dispatchType == type
-                                    ? Colors.white
+                                    ? (type == AlertType.sickness ? AppColors.onBrand : Colors.white)
                                     : AppColors.inkMuted,
                               ),
                             ),
@@ -494,6 +495,9 @@ class _SchoolScreenState extends State<SchoolScreen> {
                     backgroundColor: _dispatchType == AlertType.sickness
                         ? AppColors.warning
                         : AppColors.danger,
+                    foregroundColor: _dispatchType == AlertType.sickness
+                        ? AppColors.onBrand
+                        : Colors.white,
                   ),
                   onPressed: () {
                     final text = _dispatchController.text.trim();

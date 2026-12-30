@@ -121,7 +121,8 @@ flowchart TB
 | Layer | Technology | Rationale |
 | :--- | :--- | :--- |
 | **Mobile Apps (Parent & Driver)** | Flutter (Dart), Riverpod / Bloc | Single codebase for Android (primary market) and iOS; strong background location and BLE plugin ecosystem |
-| **Web Admin Dashboard** | Next.js (React) + TypeScript + Tailwind CSS | Fast tabular views, real-time map dashboards, and role-based routing for school admins and operators |
+| **Web Prototype** | React 19 + Vite + **JavaScript** (`jsconfig.json`) + Tailwind CSS | Primary web reference for application modules (`AlertTimeline`, `RouteComparisonCard`, `ScanSimulatorModal`, Web Audio siren & TTS) |
+| **3D Landing & UI System** | React 19 + Vite + Three.js + Lenis | Scroll-driven 3D showcase and visual design tokens (`#080A0C` obsidian + `#FFD21F` school-bus yellow) applied to Flutter |
 | **Authentication** | Firebase Auth | Phone OTP for parents/drivers; email/password (or SSO) with custom role claims for school/platform admins |
 | **Structured Database** | Cloud Firestore | Document model fits schools, vendors, routes, students, attendance, compliance records, and fee ledgers with real-time listeners |
 | **Live Telemetry Store** | Firebase Realtime Database | Lower per-write cost and lower latency than Firestore for frequent GPS coordinate updates (`lat`, `lng`, `speed`, `bearing`, `ts`) |
@@ -334,6 +335,14 @@ stateDiagram-v2
 | **Insurance Commission** | Referral/broker commission on bundled policies | Vehicle owners and parents (optional child safety) |
 | **Marketplace Fee** | Placement or verification fee for driver hiring/substitutes | Schools and transport vendors |
 
+## Team & Task Ownership
+
+See [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md) for the full role matrix, completed work, and remaining task backlog:
+
+- **Soham:** Application modules, transport/safety logic, and feature specs (`prototype/` — JavaScript)
+- **Samarth:** UI design system (colors, contrast, typography, animations) and 3D landing page showcase (`apps/landing/`)
+- **Aryan & Dhanraj:** Flutter app integration, Firebase backend, CI/CD, testing, and final release (`apps/mobile/`)
+
 ## Repository Structure
 
 ```text
@@ -341,26 +350,35 @@ TrackIT/
 ├── .github/
 │   ├── workflows/
 │   │   ├── flutter-ci.yml      # Flutter analyze, test, coverage, Android APK & Web builds
-│   │   ├── prototype-ci.yml    # Web prototype typecheck, unit tests & Vite build
+│   │   ├── prototype-ci.yml    # JavaScript prototype check, unit tests & Vite build
 │   │   └── release.yml         # Tag-based CD release (APK + Web bundle)
 │   └── dependabot.yml          # Weekly pub/npm & monthly Actions updates
 ├── apps/
-│   └── mobile/                 # Flutter prototype (Parent, School & Driver workspaces)
-│       ├── lib/
-│       │   ├── theme/          # Brand colors and Material theme
-│       │   ├── models/         # Route, student, driver, alert, optimization models
-│       │   ├── data/           # DPS Pune seed data
-│       │   ├── utils/          # Haversine, fuel-optimal routing, ETA, INR formatting
-│       │   ├── state/          # TransportController (live simulation, scans, alerts)
-│       │   ├── widgets/        # TransitMap, SchoolBusProgressBar, modals, status cards
-│       │   ├── screens/        # Splash, HomeShell, Parent, School, Driver screens
-│       │   └── main.dart
-│       ├── test/               # Unit and widget tests
-│       └── pubspec.yaml
-├── prototype/                  # React + Vite + TypeScript web prototype
+│   ├── mobile/                 # Flutter app (Parent, School & Driver — dark obsidian + #FFD21F theme)
+│   │   ├── lib/
+│   │   │   ├── theme/          # Samarth-inspired high-contrast safety theme
+│   │   │   ├── models/         # Route, student, driver, alert, optimization models
+│   │   │   ├── data/           # DPS Pune seed data
+│   │   │   ├── utils/          # Haversine, fuel-optimal routing, ETA, INR formatting
+│   │   │   ├── state/          # TransportController (live simulation, scans, alerts)
+│   │   │   ├── widgets/        # TransitMap, SchoolBusProgressBar, modals, status cards
+│   │   │   ├── screens/        # Splash, HomeShell, Parent, School, Driver screens
+│   │   │   └── main.dart
+│   │   ├── test/               # Unit and widget tests
+│   │   └── pubspec.yaml
+│   └── landing/                # Three.js + Lenis 3D scroll-driven UI showcase & design reference
+│       ├── src/
+│       └── package.json
+├── docs/
+│   └── TEAM_TASKS.md           # Roles, deliverables, task backlog & collaborator sync workflow
+├── prototype/                  # JavaScript (React + Vite + jsconfig) web prototype (SafarSafe modules)
 │   ├── src/
+│   │   ├── components/         # ParentView, SchoolView, DriverView, AlertTimeline, RouteComparisonCard, ScanSimulatorModal
+│   │   ├── utils/              # transportLogic.js, soundEffects.js (siren + TTS), unit tests
+│   │   └── data/seedData.js
+│   ├── jsconfig.json
 │   ├── package.json
-│   └── vite.config.ts
+│   └── vite.config.js
 └── README.md
 ```
 
@@ -387,7 +405,7 @@ GitHub Actions workflows enforce quality gates with least-privilege permissions 
 | Workflow | Trigger | Checks & Outputs |
 | :--- | :--- | :--- |
 | [flutter-ci.yml](.github/workflows/flutter-ci.yml) | Push (`main`, `feat/**`, `fix/**`, `chore/**`) & PRs touching `apps/mobile/**` | `flutter pub get`, `flutter analyze`, `flutter test --coverage`, release Android APK artifact, Flutter Web artifact |
-| [prototype-ci.yml](.github/workflows/prototype-ci.yml) | Push & PRs touching `prototype/**` | `bun install --frozen-lockfile`, `tsc --noEmit`, `transportLogic.test.ts`, Vite production build (`dist` artifact) |
+| [prototype-ci.yml](.github/workflows/prototype-ci.yml) | Push & PRs touching `prototype/**` | `bun install --frozen-lockfile`, `tsc --project jsconfig.json --noEmit`, `node --test`, Vite production build (`dist` artifact) |
 | [release.yml](.github/workflows/release.yml) | Version tags (`v*.*.*`) or manual dispatch | Runs Flutter quality gates, builds APK + zipped Web bundle, publishes GitHub Release on tag push |
 
 Dependency updates are automated via [dependabot.yml](.github/dependabot.yml) for `pub` (`/apps/mobile`), `npm` (`/prototype`), and `github-actions` (`/`).
@@ -412,9 +430,23 @@ flutter analyze
 flutter test
 ```
 
-### Web Prototype (`prototype`)
+### Web Prototype (`prototype` — JavaScript)
 ```bash
 cd prototype
+bun install
+bun run dev
+```
+
+Run checks and tests:
+```bash
+bun run lint
+bun run test
+bun run build
+```
+
+### 3D Landing & UI Reference (`apps/landing`)
+```bash
+cd apps/landing
 npm install
 npm run dev
 ```

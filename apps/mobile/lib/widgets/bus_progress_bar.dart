@@ -146,13 +146,15 @@ class SchoolBusProgressBar extends StatelessWidget {
                       width: busSize,
                       height: busSize,
                       decoration: BoxDecoration(
-                        color: delayed ? AppColors.danger : AppColors.brandDeep,
+                        color: delayed
+                            ? AppColors.danger
+                            : AppColors.brand,
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
                             color: (delayed ? AppColors.danger : AppColors.brand)
-                                .withValues(alpha: 0.25),
-                            blurRadius: 6,
+                                .withValues(alpha: 0.3),
+                            blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -161,7 +163,7 @@ class SchoolBusProgressBar extends StatelessWidget {
                         delayed
                             ? Icons.warning_amber_rounded
                             : Icons.directions_bus_rounded,
-                        color: Colors.white,
+                        color: delayed ? Colors.white : AppColors.onBrand,
                         size: compact ? 14 : 16,
                       ),
                     ),

@@ -23,17 +23,18 @@ class KpiCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            label.toUpperCase(),
             style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
               color: AppColors.inkSubtle,
             ),
           ),
@@ -86,7 +87,7 @@ class MetricTile extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -94,7 +95,11 @@ class MetricTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 10.5, color: labelColor, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 10.5,
+              color: labelColor,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           const SizedBox(height: 3),
           Text(
@@ -124,11 +129,11 @@ class ToastBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, border) = switch (message.tone) {
-      ToastTone.critical => (const Color(0xFF450A0A), AppColors.dangerDark),
-      ToastTone.warning => (const Color(0xFF451A03), AppColors.warning),
-      ToastTone.success => (AppColors.brandDeep, AppColors.brand),
-      ToastTone.info => (AppColors.brand, AppColors.brandHover),
+    final (bg, border, fg) = switch (message.tone) {
+      ToastTone.critical => (const Color(0xFF3A0C0C), AppColors.danger, Colors.white),
+      ToastTone.warning => (const Color(0xFF332906), AppColors.brand, AppColors.brand),
+      ToastTone.success => (AppColors.successBg, AppColors.success, AppColors.success),
+      ToastTone.info => (AppColors.surfaceElevated, AppColors.brand, AppColors.ink),
     };
 
     return Material(
@@ -137,13 +142,13 @@ class ToastBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -152,17 +157,17 @@ class ToastBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message.text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: fg,
                 ),
               ),
             ),
             const SizedBox(width: 8),
             InkWell(
               onTap: onDismiss,
-              child: const Icon(Icons.close, size: 16, color: Colors.white70),
+              child: Icon(Icons.close, size: 16, color: fg.withValues(alpha: 0.8)),
             ),
           ],
         ),

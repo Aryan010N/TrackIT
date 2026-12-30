@@ -106,8 +106,9 @@ class ParentScreen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             decoration: BoxDecoration(
-                              color: selected ? Colors.white : Colors.transparent,
+                              color: selected ? AppColors.surfaceElevated : Colors.transparent,
                               borderRadius: BorderRadius.circular(7),
+                              border: selected ? Border.all(color: AppColors.brandBorder) : null,
                             ),
                             child: Text(
                               '${child.name.split(' ').first} · $code',
@@ -127,6 +128,7 @@ class ParentScreen extends StatelessWidget {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.danger,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -702,15 +704,15 @@ class _AlertBanner extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: isSick ? const Color(0xFF78350F) : const Color(0xFF7F1D1D),
+                        color: isSick ? AppColors.warning : AppColors.danger,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       alert.message,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 11.5,
-                        color: isSick ? const Color(0xFF92400E) : const Color(0xFF991B1B),
+                        color: AppColors.inkMuted,
                       ),
                     ),
                   ],
@@ -732,6 +734,7 @@ class _AlertBanner extends StatelessWidget {
                 FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: isSick ? AppColors.warning : AppColors.danger,
+                    foregroundColor: isSick ? AppColors.onBrand : Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
