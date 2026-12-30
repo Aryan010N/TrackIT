@@ -117,6 +117,83 @@ class MetricTile extends StatelessWidget {
   }
 }
 
+class DemoModeBanner extends StatelessWidget {
+  const DemoModeBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: const BoxDecoration(
+        color: AppColors.brandSoft,
+        border: Border(bottom: BorderSide(color: AppColors.brandBorder, width: 0.7)),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.science_outlined, size: 13, color: AppColors.brand),
+          SizedBox(width: 6),
+          Text(
+            'DEMO MODE · Sample DPS Pune data (no backend required)',
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+              color: AppColors.brand,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SirenAlertBar extends StatelessWidget {
+  const SirenAlertBar({
+    super.key,
+    required this.onSilence,
+  });
+
+  final VoidCallback onSilence;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      color: AppColors.danger,
+      child: Row(
+        children: [
+          const Icon(Icons.campaign_rounded, size: 18, color: Colors.white),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'ACCIDENT SIREN ACTIVE · Emergency response notified',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.black.withValues(alpha: 0.28),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onSilence,
+            child: const Text('Silence', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ToastBanner extends StatelessWidget {
   const ToastBanner({
     super.key,

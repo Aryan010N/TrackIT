@@ -294,6 +294,8 @@ List<StudentRecord> createInitialStudents() => const [
         biometricEnrolled: true,
         attendanceStatus: AttendanceStatus.awaiting,
         isParentChild: true,
+        bloodGroup: 'O+',
+        medicalNotes: 'Mild motion sickness on hilly stretches; carry water.',
       ),
       StudentRecord(
         id: 'stu-ananya',
@@ -311,6 +313,8 @@ List<StudentRecord> createInitialStudents() => const [
         lastScanTime: '07:22 AM',
         lastScanMethod: ScanMethod.faceMatch,
         isParentChild: true,
+        bloodGroup: 'O+',
+        medicalNotes: 'Peanut allergy — no snacks shared on bus.',
       ),
       StudentRecord(
         id: 'stu-rohan',
@@ -356,6 +360,8 @@ List<StudentRecord> createInitialStudents() => const [
         biometricEnrolled: true,
         attendanceStatus: AttendanceStatus.onLeave,
         leaveReason: 'Fever / Sick day',
+        bloodGroup: 'A+',
+        medicalNotes: 'Asthma inhaler kept in front pocket of school bag.',
       ),
       StudentRecord(
         id: 'stu-kabir',
@@ -567,5 +573,28 @@ List<SafetyAlert> createInitialAlerts() => const [
         timestamp: '06:35 AM',
         status: AlertStatus.acknowledged,
         acknowledgedByParent: true,
+        timeline: [
+          AlertTimelineStep(
+            stage: 'triggered',
+            label: 'Sickness notice submitted',
+            detail: 'Parent marked Vihaan Mehta not going today due to fever.',
+            timestamp: '06:35 AM',
+            actor: 'Amit Mehta (Parent)',
+          ),
+          AlertTimelineStep(
+            stage: 'notified',
+            label: 'Route R-04 auto-optimized',
+            detail: 'Pancard Club Loop removed from active pickup sequence.',
+            timestamp: '06:36 AM',
+            actor: 'TrackIT System',
+          ),
+          AlertTimelineStep(
+            stage: 'acknowledged',
+            label: 'Acknowledged by Parent & School',
+            detail: 'Pickup skip confirmed and medical note logged for attendance desk.',
+            timestamp: '06:39 AM',
+            actor: 'Amit Mehta (Parent)',
+          ),
+        ],
       ),
     ];

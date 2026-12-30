@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/transport_models.dart';
-import '../state/transport_controller.dart';
-import '../theme/app_theme.dart';
-import '../utils/transport_logic.dart';
-import '../widgets/alert_modals.dart';
-import '../widgets/bus_progress_bar.dart';
-import '../widgets/status_widgets.dart';
-import '../widgets/transit_map.dart';
+import '../core/models/transport_models.dart';
+import '../core/state/transport_controller.dart';
+import '../core/theme/app_theme.dart';
+import '../core/utils/transport_logic.dart';
+import '../core/widgets/alert_modals.dart';
+import '../core/widgets/alert_timeline.dart';
+import '../core/widgets/bus_progress_bar.dart';
+import '../core/widgets/route_comparison_card.dart';
+import '../core/widgets/status_widgets.dart';
+import '../core/widgets/transit_map.dart';
 
 class ParentScreen extends StatelessWidget {
   const ParentScreen({super.key, required this.controller});
@@ -325,6 +327,30 @@ class ParentScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (activeChild.bloodGroup != null || activeChild.medicalNotes != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.warningBg,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.warningBorder),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.medical_information_outlined, size: 16, color: AppColors.brand),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${activeChild.bloodGroup != null ? 'Blood: ${activeChild.bloodGroup} · ' : ''}${activeChild.medicalNotes ?? ''}',
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.ink),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   if (!isNotGoing)
                     SizedBox(
@@ -377,6 +403,10 @@ class ParentScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          const SizedBox(height: 14),
+
+          RouteComparisonCard(route: activeRoute, optimization: opt),
 
           const SizedBox(height: 14),
 
@@ -720,6 +750,10 @@ class _AlertBanner extends StatelessWidget {
               ),
             ],
           ),
+          if (alert.timeline.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            AlertTimelineWidget(steps: alert.timeline),
+          ],
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

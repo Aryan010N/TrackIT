@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/home_shell.dart';
-import 'screens/splash_screen.dart';
-import 'state/transport_controller.dart';
-import 'theme/app_theme.dart';
+import 'core/state/transport_controller.dart';
+import 'core/theme/app_theme.dart';
+import 'shell/home_shell.dart';
+import 'shell/splash_screen.dart';
 
 void main() {
   runApp(const TrackItApp());
@@ -39,7 +39,7 @@ class _TrackItAppState extends State<TrackItApp> {
         return MaterialApp(
           title: 'TrackIT',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
+          theme: AppTheme.dark(),
           home: _controller.showIntro
               ? SplashScreen(onEnter: _controller.enterFromSplash)
               : HomeShell(controller: _controller),

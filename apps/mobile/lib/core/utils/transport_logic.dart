@@ -429,3 +429,132 @@ String formatINR(num amount) {
   }
   return value < 0 ? '-₹$formatted' : '₹$formatted';
 }
+
+List<AlertTimelineStep> createInitialAlertTimeline({
+  required AlertType type,
+  required String routeCode,
+  required String reportedBy,
+  required String timestamp,
+  required String message,
+}) {
+  return [
+    AlertTimelineStep(
+      stage: 'triggered',
+      label: '${type.label} Alert triggered',
+      detail: message,
+      timestamp: timestamp,
+      actor: reportedBy,
+    ),
+    AlertTimelineStep(
+      stage: 'notified',
+      label: 'Parents & School notified',
+      detail: 'Broadcast pushed to all assigned guardians on route $routeCode.',
+      timestamp: timestamp,
+      actor: 'TrackIT System',
+    ),
+  ];
+}
+
+List<AlertTimelineStep> appendAlertTimelineStep(
+  List<AlertTimelineStep> current, {
+  required String stage,
+  required String label,
+  required String detail,
+  required String timestamp,
+  required String actor,
+}) {
+  return [
+    ...current,
+    AlertTimelineStep(
+      stage: stage,
+      label: label,
+      detail: detail,
+      timestamp: timestamp,
+      actor: actor,
+    ),
+  ];
+}
+
+class RouteRoundTripEntry {
+  const RouteRoundTripEntry({
+    required this.routeId,
+    required this.routeCode,
+    required this.originalKm,
+    required this.optimizedKm,
+    required this.savedKm,
+    required this.savedLitres,
+    required this.savedInr,
+    required this.savedCo2Kg,
+  });
+
+  final String routeId;
+  final String routeCode;
+  final double originalKm;
+  final double optimizedKm;
+  final double savedKm;
+  final double savedLitres;
+  final int savedInr;
+  final double savedCo2Kg;
+}
+
+class FleetRoundTripSavings {
+  const FleetRoundTripSavings({
+    required this.entries,
+    required this.totalSavedKm,
+    required this.totalSavedLitres,
+    required this.totalSavedInr,
+    required this.totalSavedCo2Kg,
+  });
+
+  final List<RouteRoundTripEntry> entries;
+  final double totalSavedKm;
+  final double totalSavedLitres;
+  final int totalSavedInr;
+  final double totalSavedCo2Kg;
+}
+
+FleetRoundTripSavings buildFleetRoundTripSavings(
+  List<BusRoute> routes,
+  Map<String, RouteOptimizationResult> optimizations,
+) {
+  final entries = <RouteRoundTripEntry>[];
+  double totalKm = 0;
+  double totalL = 0;
+  int totalInr = 0;
+  double totalCo2 = 0;
+
+  for (final r in routes) {
+    final opt = optimizations[r.id];
+    if (opt == null) continue;
+    final orig = _toFixed(opt.originalDistanceKm * 2, 2);
+    final optim = _toFixed(opt.optimizedDistanceKm * 2, 2);
+    final savedKm = _toFixed(opt.distanceSavedKm * 2, 2);
+    final savedL = _toFixed(opt.fuelSavedLitres * 2, 2);
+    final savedInr = opt.fuelCostSavedInr * 2;
+    final savedCo2 = _toFixed(opt.co2SavedKg * 2, 2);
+
+    totalKm += savedKm;
+    totalL += savedL;
+    totalInr += savedInr;
+    totalCo2 += savedCo2;
+
+    entries.add(RouteRoundTripEntry(
+      routeId: r.id,
+      routeCode: r.code,
+      originalKm: orig,
+      optimizedKm: optim,
+      savedKm: savedKm,
+      savedLitres: savedL,
+      savedInr: savedInr,
+      savedCo2Kg: savedCo2,
+    ));
+  }
+
+  return FleetRoundTripSavings(
+    entries: entries,
+    totalSavedKm: _toFixed(totalKm, 2),
+    totalSavedLitres: _toFixed(totalL, 2),
+    totalSavedInr: totalInr,
+    totalSavedCo2Kg: _toFixed(totalCo2, 2),
+  );
+}

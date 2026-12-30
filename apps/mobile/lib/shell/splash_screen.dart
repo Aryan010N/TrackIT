@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/transport_models.dart';
-import '../theme/app_theme.dart';
+import '../core/models/transport_models.dart';
+import '../core/theme/app_theme.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key, required this.onEnter});

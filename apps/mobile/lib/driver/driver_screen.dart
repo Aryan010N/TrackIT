@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/transport_models.dart';
-import '../state/transport_controller.dart';
-import '../theme/app_theme.dart';
-import '../utils/transport_logic.dart';
-import '../widgets/alert_modals.dart';
-import '../widgets/bus_progress_bar.dart';
-import '../widgets/status_widgets.dart';
+import '../core/models/transport_models.dart';
+import '../core/state/transport_controller.dart';
+import '../core/theme/app_theme.dart';
+import '../core/utils/transport_logic.dart';
+import '../core/widgets/alert_modals.dart';
+import '../core/widgets/bus_progress_bar.dart';
+import '../core/widgets/scan_simulator_modal.dart';
+import '../core/widgets/status_widgets.dart';
 
 class DriverScreen extends StatefulWidget {
   const DriverScreen({super.key, required this.controller});
@@ -414,6 +415,18 @@ class _DriverScreenState extends State<DriverScreen> {
                               '${stop.name} · ${stu.rfidTag} · ${stu.biometricId}',
                               style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: AppColors.inkSubtle),
                             ),
+                            if (stu.bloodGroup != null || stu.medicalNotes != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  'Medical: ${stu.bloodGroup ?? ''}${stu.medicalNotes != null ? ' · ${stu.medicalNotes}' : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.brand,
+                                  ),
+                                ),
+                              ),
                             const SizedBox(height: 8),
                             if (!isAbsent)
                               Wrap(
@@ -423,16 +436,22 @@ class _DriverScreenState extends State<DriverScreen> {
                                   FilledButton(
                                     style: FilledButton.styleFrom(
                                       backgroundColor: AppColors.brand,
+                                      foregroundColor: AppColors.onBrand,
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                       minimumSize: Size.zero,
                                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    onPressed: () => c.recordStudentScan(
-                                      stu.id,
-                                      AttendanceEventType.boarded,
-                                      _scanMethod,
+                                    onPressed: () => showScanSimulatorModal(
+                                      context,
+                                      student: stu,
+                                      initialMethod: _scanMethod,
+                                      onVerified: (action, method) => c.recordStudentScan(
+                                        stu.id,
+                                        action,
+                                        method,
+                                      ),
                                     ),
-                                    child: Text('Board (${_scanMethod.shortLabel})', style: const TextStyle(fontSize: 11.5)),
+                                    child: Text('Scan (${_scanMethod.shortLabel})', style: const TextStyle(fontSize: 11.5)),
                                   ),
                                   OutlinedButton(
                                     style: OutlinedButton.styleFrom(

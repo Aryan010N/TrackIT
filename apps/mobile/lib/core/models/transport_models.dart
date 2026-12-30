@@ -3,8 +3,7 @@ enum StakeholderRole { parents, schools, drivers }
 enum ScanMethod {
   rfidCard('RFID Card', 'RFID'),
   fingerprint('Fingerprint', 'Fingerprint'),
-  faceMatch('Face Match', 'Face'),
-  bluetoothBeacon('Bluetooth Beacon', 'BLE');
+  faceMatch('Face Match', 'Face');
 
   const ScanMethod(this.label, this.shortLabel);
   final String label;
@@ -177,6 +176,8 @@ class StudentRecord {
     this.lastScanTime,
     this.lastScanMethod,
     this.isParentChild = false,
+    this.bloodGroup,
+    this.medicalNotes,
   });
 
   final String id;
@@ -195,6 +196,8 @@ class StudentRecord {
   final String? lastScanTime;
   final ScanMethod? lastScanMethod;
   final bool isParentChild;
+  final String? bloodGroup;
+  final String? medicalNotes;
 
   StudentRecord copyWith({
     AttendanceStatus? attendanceStatus,
@@ -223,8 +226,26 @@ class StudentRecord {
           ? this.lastScanMethod
           : lastScanMethod as ScanMethod?,
       isParentChild: isParentChild,
+      bloodGroup: bloodGroup,
+      medicalNotes: medicalNotes,
     );
   }
+}
+
+class AlertTimelineStep {
+  const AlertTimelineStep({
+    required this.stage,
+    required this.label,
+    required this.detail,
+    required this.timestamp,
+    required this.actor,
+  });
+
+  final String stage; // triggered | notified | acknowledged | resolved
+  final String label;
+  final String detail;
+  final String timestamp;
+  final String actor;
 }
 
 const Object _sentinel = Object();
@@ -249,6 +270,7 @@ class SafetyAlert {
     required this.status,
     this.acknowledgedByParent = false,
     this.resolutionNote,
+    this.timeline = const [],
   });
 
   final String id;
@@ -269,11 +291,13 @@ class SafetyAlert {
   final AlertStatus status;
   final bool acknowledgedByParent;
   final String? resolutionNote;
+  final List<AlertTimelineStep> timeline;
 
   SafetyAlert copyWith({
     AlertStatus? status,
     bool? acknowledgedByParent,
     String? resolutionNote,
+    List<AlertTimelineStep>? timeline,
   }) {
     return SafetyAlert(
       id: id,
@@ -294,6 +318,7 @@ class SafetyAlert {
       status: status ?? this.status,
       acknowledgedByParent: acknowledgedByParent ?? this.acknowledgedByParent,
       resolutionNote: resolutionNote ?? this.resolutionNote,
+      timeline: timeline ?? this.timeline,
     );
   }
 }

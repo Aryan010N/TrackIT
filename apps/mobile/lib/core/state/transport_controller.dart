@@ -23,6 +23,7 @@ class TransportController extends ChangeNotifier {
     _drivers = createInitialDrivers();
     _attendanceEvents = createInitialAttendanceEvents();
     _alerts = createInitialAlerts();
+    _sirenSilenced = false;
     _recomputeOptimizations();
     _startSimulationTimer();
   }
@@ -37,6 +38,8 @@ class TransportController extends ChangeNotifier {
   StakeholderRole _role = StakeholderRole.parents;
   bool _showIntro = true;
   bool _simulationRunning = true;
+  bool _soundEnabled = true;
+  bool _sirenSilenced = false;
   String _selectedChildId = 'stu-aarav';
   String _selectedDriverRouteId = 'r-04';
   ToastMessage? _toastMessage;
@@ -54,9 +57,25 @@ class TransportController extends ChangeNotifier {
   StakeholderRole get role => _role;
   bool get showIntro => _showIntro;
   bool get simulationRunning => _simulationRunning;
+  bool get soundEnabled => _soundEnabled;
+  bool get sirenSilenced => _sirenSilenced;
+  bool get hasActiveAccident => _alerts.any(
+        (a) => a.type == AlertType.accident && a.status != AlertStatus.resolved,
+      );
+  bool get isSirenActive => hasActiveAccident && _soundEnabled && !_sirenSilenced;
   String get selectedChildId => _selectedChildId;
   String get selectedDriverRouteId => _selectedDriverRouteId;
   ToastMessage? get toastMessage => _toastMessage;
+
+  void toggleSound() {
+    _soundEnabled = !_soundEnabled;
+    notifyListeners();
+  }
+
+  void silenceSiren() {
+    _sirenSilenced = true;
+    _showToast('Accident siren silenced. Visual alert stays active.', tone: ToastTone.info);
+  }
 
   void _startSimulationTimer() {
     _simTimer?.cancel();
@@ -324,9 +343,17 @@ class TransportController extends ChangeNotifier {
       timestamp: _currentTimeLabel(),
       status: AlertStatus.active,
       acknowledgedByParent: false,
+      timeline: createInitialAlertTimeline(
+        type: type,
+        routeCode: route.code,
+        reportedBy: reportedBy,
+        timestamp: _currentTimeLabel(),
+        message: message,
+      ),
     );
 
     if (type == AlertType.accident) {
+      _sirenSilenced = false;
       _routes = List<BusRoute>.from(_routes);
       _routes[routeIdx] = route.copyWith(activeStatus: RouteActiveStatus.alert);
     }
@@ -343,11 +370,20 @@ class TransportController extends ChangeNotifier {
   }
 
   void acknowledgeAlert(String alertId, {bool byParent = false}) {
+    final ts = _currentTimeLabel();
     _alerts = _alerts.map((a) {
       if (a.id != alertId) return a;
       return a.copyWith(
         status: a.status == AlertStatus.active ? AlertStatus.acknowledged : a.status,
         acknowledgedByParent: byParent ? true : a.acknowledgedByParent,
+        timeline: appendAlertTimelineStep(
+          a.timeline,
+          stage: 'acknowledged',
+          label: byParent ? 'Acknowledged by Parent' : 'Acknowledged by School',
+          detail: 'Emergency notification reviewed and response tracked.',
+          timestamp: ts,
+          actor: byParent ? 'Parent App' : 'School Control Room',
+        ),
       );
     }).toList();
     _showToast(
@@ -357,6 +393,7 @@ class TransportController extends ChangeNotifier {
   }
 
   void resolveAlert(String alertId, String resolutionNote) {
+    final ts = _currentTimeLabel();
     final targetIdx = _alerts.indexWhere((a) => a.id == alertId);
     final target = targetIdx == -1 ? null : _alerts[targetIdx];
 
@@ -365,6 +402,14 @@ class TransportController extends ChangeNotifier {
       return a.copyWith(
         status: AlertStatus.resolved,
         resolutionNote: resolutionNote,
+        timeline: appendAlertTimelineStep(
+          a.timeline,
+          stage: 'resolved',
+          label: 'Alert resolved',
+          detail: resolutionNote,
+          timestamp: ts,
+          actor: 'School Control Room',
+        ),
       );
     }).toList();
 
@@ -392,6 +437,7 @@ class TransportController extends ChangeNotifier {
     _drivers = createInitialDrivers();
     _attendanceEvents = createInitialAttendanceEvents();
     _alerts = createInitialAlerts();
+    _sirenSilenced = false;
     _recomputeOptimizations();
     _showToast('Demo reset to morning dispatch baseline.', tone: ToastTone.info);
   }

@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/transport_models.dart';
-import '../state/transport_controller.dart';
-import '../theme/app_theme.dart';
-import '../utils/transport_logic.dart';
-import '../widgets/bus_progress_bar.dart';
-import '../widgets/status_widgets.dart';
-import '../widgets/transit_map.dart';
+import '../core/models/transport_models.dart';
+import '../core/state/transport_controller.dart';
+import '../core/theme/app_theme.dart';
+import '../core/utils/transport_logic.dart';
+import '../core/widgets/alert_timeline.dart';
+import '../core/widgets/bus_progress_bar.dart';
+import '../core/widgets/route_savings_chart.dart';
+import '../core/widgets/status_widgets.dart';
+import '../core/widgets/transit_map.dart';
 
 enum _SchoolTab { routing, biometrics, alerts }
 
@@ -204,6 +206,10 @@ class _SchoolScreenState extends State<SchoolScreen> {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 14),
+        RouteSavingsChart(
+          savings: buildFleetRoundTripSavings(c.routes, c.optimizations),
         ),
         const SizedBox(height: 14),
         Card(
@@ -590,6 +596,10 @@ class _SchoolScreenState extends State<SchoolScreen> {
                             '${al.timestamp} · ${al.locationLabel} · ${al.status.name}',
                             style: const TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: AppColors.inkSubtle),
                           ),
+                          if (al.timeline.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            AlertTimelineWidget(steps: al.timeline),
+                          ],
                           const SizedBox(height: 8),
                           Row(
                             children: [

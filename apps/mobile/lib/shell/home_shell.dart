@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/transport_models.dart';
-import '../state/transport_controller.dart';
-import '../theme/app_theme.dart';
-import '../widgets/status_widgets.dart';
-import 'driver_screen.dart';
-import 'parent_screen.dart';
-import 'school_screen.dart';
+import '../core/models/transport_models.dart';
+import '../core/state/transport_controller.dart';
+import '../core/theme/app_theme.dart';
+import '../core/widgets/status_widgets.dart';
+import '../driver/driver_screen.dart';
+import '../parent/parent_screen.dart';
+import '../school/school_screen.dart';
 
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.controller});
@@ -59,6 +59,15 @@ class HomeShell extends StatelessWidget {
         ),
         actions: [
           IconButton(
+            tooltip: controller.soundEnabled ? 'Mute alert sounds' : 'Enable alert sounds',
+            onPressed: controller.toggleSound,
+            icon: Icon(
+              controller.soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              size: 20,
+              color: controller.soundEnabled ? AppColors.brand : AppColors.inkSubtle,
+            ),
+          ),
+          IconButton(
             tooltip: 'Replay intro',
             onPressed: controller.replayIntro,
             icon: const Icon(Icons.slideshow_rounded, size: 20, color: AppColors.inkMuted),
@@ -91,19 +100,28 @@ class HomeShell extends StatelessWidget {
           ),
         ],
       ),
-      body: Stack(
+      body: Column(
         children: [
-          body,
-          if (controller.toastMessage != null)
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: ToastBanner(
-                message: controller.toastMessage!,
-                onDismiss: controller.clearToast,
-              ),
+          const DemoModeBanner(),
+          if (controller.isSirenActive)
+            SirenAlertBar(onSilence: controller.silenceSiren),
+          Expanded(
+            child: Stack(
+              children: [
+                body,
+                if (controller.toastMessage != null)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: ToastBanner(
+                      message: controller.toastMessage!,
+                      onDismiss: controller.clearToast,
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
