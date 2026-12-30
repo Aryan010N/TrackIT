@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/seed_data.dart';
 import '../models/transport_models.dart';
+import '../repositories/transport_repository.dart';
 import '../utils/transport_logic.dart';
 
 String _currentTimeLabel() {
@@ -16,135 +16,213 @@ String _currentTimeLabel() {
   return '$hh:$mm $period';
 }
 
-class TransportController extends ChangeNotifier {
-  TransportController() {
-    _routes = createInitialRoutes();
-    _students = createInitialStudents();
-    _drivers = createInitialDrivers();
-    _attendanceEvents = createInitialAttendanceEvents();
-    _alerts = createInitialAlerts();
-    _sirenSilenced = false;
-    _recomputeOptimizations();
-    _startSimulationTimer();
+/// Swap [MockTransportRepository] for a Firebase-backed implementation once
+/// Dhanraj's backend APIs and Aryan's Firestore/RTDB schema are ready.
+final transportRepositoryProvider = Provider<ITransportRepository>((ref) {
+  return MockTransportRepository();
+});
+
+class TransportState {
+  const TransportState({
+    required this.isDemoMode,
+    required this.routes,
+    required this.students,
+    required this.drivers,
+    required this.attendanceEvents,
+    required this.alerts,
+    required this.optimizations,
+    required this.role,
+    required this.showIntro,
+    required this.simulationRunning,
+    required this.soundEnabled,
+    required this.sirenSilenced,
+    required this.selectedChildId,
+    required this.selectedDriverRouteId,
+    this.toastMessage,
+  });
+
+  final bool isDemoMode;
+  final List<BusRoute> routes;
+  final List<StudentRecord> students;
+  final List<DriverProfile> drivers;
+  final List<AttendanceEvent> attendanceEvents;
+  final List<SafetyAlert> alerts;
+  final Map<String, RouteOptimizationResult> optimizations;
+  final StakeholderRole role;
+  final bool showIntro;
+  final bool simulationRunning;
+  final bool soundEnabled;
+  final bool sirenSilenced;
+  final String selectedChildId;
+  final String selectedDriverRouteId;
+  final ToastMessage? toastMessage;
+
+  bool get hasActiveAccident => alerts.any(
+        (a) => a.type == AlertType.accident && a.status != AlertStatus.resolved,
+      );
+
+  bool get isSirenActive => hasActiveAccident && soundEnabled && !sirenSilenced;
+
+  TransportState copyWith({
+    bool? isDemoMode,
+    List<BusRoute>? routes,
+    List<StudentRecord>? students,
+    List<DriverProfile>? drivers,
+    List<AttendanceEvent>? attendanceEvents,
+    List<SafetyAlert>? alerts,
+    Map<String, RouteOptimizationResult>? optimizations,
+    StakeholderRole? role,
+    bool? showIntro,
+    bool? simulationRunning,
+    bool? soundEnabled,
+    bool? sirenSilenced,
+    String? selectedChildId,
+    String? selectedDriverRouteId,
+    Object? toastMessage = _toastSentinel,
+  }) {
+    return TransportState(
+      isDemoMode: isDemoMode ?? this.isDemoMode,
+      routes: routes ?? this.routes,
+      students: students ?? this.students,
+      drivers: drivers ?? this.drivers,
+      attendanceEvents: attendanceEvents ?? this.attendanceEvents,
+      alerts: alerts ?? this.alerts,
+      optimizations: optimizations ?? this.optimizations,
+      role: role ?? this.role,
+      showIntro: showIntro ?? this.showIntro,
+      simulationRunning: simulationRunning ?? this.simulationRunning,
+      soundEnabled: soundEnabled ?? this.soundEnabled,
+      sirenSilenced: sirenSilenced ?? this.sirenSilenced,
+      selectedChildId: selectedChildId ?? this.selectedChildId,
+      selectedDriverRouteId:
+          selectedDriverRouteId ?? this.selectedDriverRouteId,
+      toastMessage: toastMessage == _toastSentinel
+          ? this.toastMessage
+          : toastMessage as ToastMessage?,
+    );
   }
+}
 
-  late List<BusRoute> _routes;
-  late List<StudentRecord> _students;
-  late List<DriverProfile> _drivers;
-  late List<AttendanceEvent> _attendanceEvents;
-  late List<SafetyAlert> _alerts;
-  Map<String, RouteOptimizationResult> _optimizations = {};
+const Object _toastSentinel = Object();
 
-  StakeholderRole _role = StakeholderRole.parents;
-  bool _showIntro = true;
-  bool _simulationRunning = true;
-  bool _soundEnabled = true;
-  bool _sirenSilenced = false;
-  String _selectedChildId = 'stu-aarav';
-  String _selectedDriverRouteId = 'r-04';
-  ToastMessage? _toastMessage;
+final transportControllerProvider =
+    NotifierProvider<TransportController, TransportState>(
+  TransportController.new,
+);
 
+class TransportController extends Notifier<TransportState> {
   Timer? _simTimer;
   Timer? _toastTimer;
 
-  List<BusRoute> get routes => _routes;
-  List<StudentRecord> get students => _students;
-  List<DriverProfile> get drivers => _drivers;
-  List<AttendanceEvent> get attendanceEvents => _attendanceEvents;
-  List<SafetyAlert> get alerts => _alerts;
-  Map<String, RouteOptimizationResult> get optimizations => _optimizations;
+  ITransportRepository get _repo => ref.read(transportRepositoryProvider);
 
-  StakeholderRole get role => _role;
-  bool get showIntro => _showIntro;
-  bool get simulationRunning => _simulationRunning;
-  bool get soundEnabled => _soundEnabled;
-  bool get sirenSilenced => _sirenSilenced;
-  bool get hasActiveAccident => _alerts.any(
-        (a) => a.type == AlertType.accident && a.status != AlertStatus.resolved,
-      );
-  bool get isSirenActive => hasActiveAccident && _soundEnabled && !_sirenSilenced;
-  String get selectedChildId => _selectedChildId;
-  String get selectedDriverRouteId => _selectedDriverRouteId;
-  ToastMessage? get toastMessage => _toastMessage;
+  @override
+  TransportState build() {
+    ref.onDispose(() {
+      _simTimer?.cancel();
+      _toastTimer?.cancel();
+    });
 
-  void toggleSound() {
-    _soundEnabled = !_soundEnabled;
-    notifyListeners();
+    final routes = _repo.loadInitialRoutes();
+    final students = _repo.loadInitialStudents();
+    final drivers = _repo.loadInitialDrivers();
+    final events = _repo.loadInitialAttendanceEvents();
+    final alerts = _repo.loadInitialAlerts();
+
+    _startSimulationTimer();
+
+    return TransportState(
+      isDemoMode: _repo.isDemoMode,
+      routes: routes,
+      students: students,
+      drivers: drivers,
+      attendanceEvents: events,
+      alerts: alerts,
+      optimizations: _computeOptimizations(routes, students),
+      role: StakeholderRole.parents,
+      showIntro: true,
+      simulationRunning: true,
+      soundEnabled: true,
+      sirenSilenced: false,
+      selectedChildId: 'stu-aarav',
+      selectedDriverRouteId: 'r-04',
+    );
   }
 
-  void silenceSiren() {
-    _sirenSilenced = true;
-    _showToast('Accident siren silenced. Visual alert stays active.', tone: ToastTone.info);
+  Map<String, RouteOptimizationResult> _computeOptimizations(
+    List<BusRoute> routes,
+    List<StudentRecord> students,
+  ) {
+    return {
+      for (final route in routes)
+        route.id: optimizeRouteForAttendance(route, students),
+    };
   }
 
   void _startSimulationTimer() {
     _simTimer?.cancel();
+    // TODO(Dhanraj - Backend): Replace simulation timer with Firebase RTDB
+    // `/liveLocations/{vehicleId}` stream listener in production mode.
     _simTimer = Timer.periodic(const Duration(milliseconds: 2200), (_) {
-      if (!_simulationRunning) return;
-      _routes = _routes.map((route) {
+      if (!state.simulationRunning) return;
+      final updated = state.routes.map((route) {
         final step = route.activeStatus == RouteActiveStatus.alert ? 0.0 : 0.014;
         var nextProgress = route.progress + step;
         if (nextProgress >= 0.99) nextProgress = 0.02;
         return route.copyWith(progress: nextProgress);
       }).toList();
-      notifyListeners();
+      state = state.copyWith(routes: updated);
     });
-  }
-
-  void _recomputeOptimizations() {
-    final map = <String, RouteOptimizationResult>{};
-    for (final route in _routes) {
-      map[route.id] = optimizeRouteForAttendance(route, _students);
-    }
-    _optimizations = map;
   }
 
   void _showToast(String text, {ToastTone tone = ToastTone.info}) {
-    _toastMessage = ToastMessage(text: text, tone: tone);
+    state = state.copyWith(toastMessage: ToastMessage(text: text, tone: tone));
     _toastTimer?.cancel();
     _toastTimer = Timer(const Duration(milliseconds: 4200), () {
-      _toastMessage = null;
-      notifyListeners();
+      state = state.copyWith(toastMessage: null);
     });
-    notifyListeners();
   }
 
   void clearToast() {
     _toastTimer?.cancel();
-    _toastMessage = null;
-    notifyListeners();
+    state = state.copyWith(toastMessage: null);
   }
 
   void enterFromSplash(StakeholderRole initialRole) {
-    _role = initialRole;
-    _showIntro = false;
-    notifyListeners();
+    state = state.copyWith(role: initialRole, showIntro: false);
   }
 
   void replayIntro() {
-    _showIntro = true;
-    notifyListeners();
+    state = state.copyWith(showIntro: true);
   }
 
   void setRole(StakeholderRole nextRole) {
-    if (_role == nextRole) return;
-    _role = nextRole;
-    notifyListeners();
+    if (state.role == nextRole) return;
+    state = state.copyWith(role: nextRole);
   }
 
   void toggleSimulation() {
-    _simulationRunning = !_simulationRunning;
-    notifyListeners();
+    state = state.copyWith(simulationRunning: !state.simulationRunning);
+  }
+
+  void toggleSound() {
+    state = state.copyWith(soundEnabled: !state.soundEnabled);
+  }
+
+  void silenceSiren() {
+    state = state.copyWith(sirenSilenced: true);
+    _showToast(
+      'Accident siren silenced. Visual alert stays active.',
+      tone: ToastTone.info,
+    );
   }
 
   void setSelectedChildId(String id) {
-    _selectedChildId = id;
-    notifyListeners();
+    state = state.copyWith(selectedChildId: id);
   }
 
   void setSelectedDriverRouteId(String id) {
-    _selectedDriverRouteId = id;
-    notifyListeners();
+    state = state.copyWith(selectedDriverRouteId: id);
   }
 
   void recordStudentScan(
@@ -152,47 +230,51 @@ class TransportController extends ChangeNotifier {
     AttendanceEventType action,
     ScanMethod method,
   ) {
-    final idx = _students.indexWhere((s) => s.id == studentId);
+    final idx = state.students.indexWhere((s) => s.id == studentId);
     if (idx == -1) return;
-    final student = _students[idx];
-    final route = _routes.firstWhere(
+    final student = state.students[idx];
+    final route = state.routes.firstWhere(
       (r) => r.id == student.routeId,
-      orElse: () => _routes.first,
+      orElse: () => state.routes.first,
     );
     final stop = route.stops.firstWhere(
       (st) => st.id == student.stopId,
       orElse: () => route.stops.first,
     );
     final ts = _currentTimeLabel();
-    final tagRef = method == ScanMethod.rfidCard ? student.rfidTag : student.biometricId;
+    final tagRef =
+        method == ScanMethod.rfidCard ? student.rfidTag : student.biometricId;
     final status = action == AttendanceEventType.alighted
         ? AttendanceStatus.alighted
         : AttendanceStatus.boarded;
 
-    _students = List<StudentRecord>.from(_students);
-    _students[idx] = student.copyWith(
+    final updatedStudents = List<StudentRecord>.from(state.students);
+    updatedStudents[idx] = student.copyWith(
       attendanceStatus: status,
       leaveReason: null,
       lastScanTime: ts,
       lastScanMethod: method,
     );
 
-    _attendanceEvents = [
-      AttendanceEvent(
-        id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
-        studentId: studentId,
-        routeId: student.routeId,
-        type: action,
-        methodLabel: method.label,
-        stopName: stop.name,
-        timestamp: ts,
-        verified: true,
-        tagRef: tagRef,
-      ),
-      ..._attendanceEvents,
-    ].take(50).toList();
+    final event = AttendanceEvent(
+      id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
+      studentId: studentId,
+      routeId: student.routeId,
+      type: action,
+      methodLabel: method.label,
+      stopName: stop.name,
+      timestamp: ts,
+      verified: true,
+      tagRef: tagRef,
+    );
 
-    _recomputeOptimizations();
+    state = state.copyWith(
+      students: updatedStudents,
+      attendanceEvents: [event, ...state.attendanceEvents].take(50).toList(),
+      optimizations: _computeOptimizations(state.routes, updatedStudents),
+    );
+    _repo.syncBoardingEvent(event);
+
     final verb = action == AttendanceEventType.alighted ? 'alighted' : 'boarded';
     _showToast(
       'Verified $verb via ${method.label}. Synced to parents & schools.',
@@ -205,12 +287,12 @@ class TransportController extends ChangeNotifier {
     String reason, {
     String source = 'Parent App',
   }) {
-    final idx = _students.indexWhere((s) => s.id == studentId);
+    final idx = state.students.indexWhere((s) => s.id == studentId);
     if (idx == -1) return;
-    final student = _students[idx];
-    final route = _routes.firstWhere(
+    final student = state.students[idx];
+    final route = state.routes.firstWhere(
       (r) => r.id == student.routeId,
-      orElse: () => _routes.first,
+      orElse: () => state.routes.first,
     );
     final stop = route.stops.firstWhere(
       (st) => st.id == student.stopId,
@@ -218,30 +300,35 @@ class TransportController extends ChangeNotifier {
     );
     final ts = _currentTimeLabel();
 
-    _students = List<StudentRecord>.from(_students);
-    _students[idx] = student.copyWith(
+    final updatedStudents = List<StudentRecord>.from(state.students);
+    updatedStudents[idx] = student.copyWith(
       attendanceStatus: AttendanceStatus.onLeave,
       leaveReason: reason.isEmpty ? 'Not travelling today' : reason,
     );
 
-    _recomputeOptimizations();
-    final nextOpt = _optimizations[route.id]!;
-    final stopSkipped = nextOpt.skippedStops.any((st) => st.id == student.stopId);
+    final nextOpts = _computeOptimizations(state.routes, updatedStudents);
+    final nextOpt = nextOpts[route.id]!;
+    final stopSkipped =
+        nextOpt.skippedStops.any((st) => st.id == student.stopId);
 
-    _attendanceEvents = [
-      AttendanceEvent(
-        id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
-        studentId: studentId,
-        routeId: route.id,
-        type: AttendanceEventType.notGoing,
-        methodLabel: source,
-        stopName: stop.name,
-        timestamp: ts,
-        verified: true,
-        tagRef: stopSkipped ? 'Stop skipped · Re-routed' : 'Absence logged',
-      ),
-      ..._attendanceEvents,
-    ].take(50).toList();
+    final event = AttendanceEvent(
+      id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
+      studentId: studentId,
+      routeId: route.id,
+      type: AttendanceEventType.notGoing,
+      methodLabel: source,
+      stopName: stop.name,
+      timestamp: ts,
+      verified: true,
+      tagRef: stopSkipped ? 'Stop skipped · Re-routed' : 'Absence logged',
+    );
+
+    state = state.copyWith(
+      students: updatedStudents,
+      optimizations: nextOpts,
+      attendanceEvents: [event, ...state.attendanceEvents].take(50).toList(),
+    );
+    _repo.syncLeaveStatus(studentId: studentId, onLeave: true, reason: reason);
 
     final msg = stopSkipped
         ? 'Route ${route.code} auto-optimized! Skipped ${stop.name} — saving ${nextOpt.distanceSavedKm.toStringAsFixed(1)} km & ${nextOpt.fuelSavedLitres.toStringAsFixed(2)} L fuel.'
@@ -253,12 +340,12 @@ class TransportController extends ChangeNotifier {
     String studentId, {
     String source = 'Parent App',
   }) {
-    final idx = _students.indexWhere((s) => s.id == studentId);
+    final idx = state.students.indexWhere((s) => s.id == studentId);
     if (idx == -1) return;
-    final student = _students[idx];
-    final route = _routes.firstWhere(
+    final student = state.students[idx];
+    final route = state.routes.firstWhere(
       (r) => r.id == student.routeId,
-      orElse: () => _routes.first,
+      orElse: () => state.routes.first,
     );
     final stop = route.stops.firstWhere(
       (st) => st.id == student.stopId,
@@ -266,27 +353,30 @@ class TransportController extends ChangeNotifier {
     );
     final ts = _currentTimeLabel();
 
-    _students = List<StudentRecord>.from(_students);
-    _students[idx] = student.copyWith(
+    final updatedStudents = List<StudentRecord>.from(state.students);
+    updatedStudents[idx] = student.copyWith(
       attendanceStatus: AttendanceStatus.awaiting,
       leaveReason: null,
     );
 
-    _recomputeOptimizations();
-    _attendanceEvents = [
-      AttendanceEvent(
-        id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
-        studentId: studentId,
-        routeId: route.id,
-        type: AttendanceEventType.restored,
-        methodLabel: source,
-        stopName: stop.name,
-        timestamp: ts,
-        verified: true,
-        tagRef: 'Stop active again',
-      ),
-      ..._attendanceEvents,
-    ].take(50).toList();
+    final event = AttendanceEvent(
+      id: 'ae-${DateTime.now().microsecondsSinceEpoch}',
+      studentId: studentId,
+      routeId: route.id,
+      type: AttendanceEventType.restored,
+      methodLabel: source,
+      stopName: stop.name,
+      timestamp: ts,
+      verified: true,
+      tagRef: 'Stop active again',
+    );
+
+    state = state.copyWith(
+      students: updatedStudents,
+      optimizations: _computeOptimizations(state.routes, updatedStudents),
+      attendanceEvents: [event, ...state.attendanceEvents].take(50).toList(),
+    );
+    _repo.syncLeaveStatus(studentId: studentId, onLeave: false);
 
     _showToast(
       '${student.name} restored. ${stop.name} added back to ${route.code}.',
@@ -302,20 +392,21 @@ class TransportController extends ChangeNotifier {
     required String reportedBy,
     String? locationLabel,
   }) {
-    final routeIdx = _routes.indexWhere((r) => r.id == routeId);
+    final routeIdx = state.routes.indexWhere((r) => r.id == routeId);
     if (routeIdx == -1) return;
-    final route = _routes[routeIdx];
-    final opt = _optimizations[route.id]!;
+    final route = state.routes[routeIdx];
+    final opt = state.optimizations[route.id]!;
     final geo = interpolateLatLng(
       opt.activeStops.length >= 2 ? opt.activeStops : route.stops,
       route.progress,
     );
     StudentRecord? student;
     if (studentId != null) {
-      final sIdx = _students.indexWhere((s) => s.id == studentId);
-      if (sIdx != -1) student = _students[sIdx];
+      final sIdx = state.students.indexWhere((s) => s.id == studentId);
+      if (sIdx != -1) student = state.students[sIdx];
     }
 
+    final ts = _currentTimeLabel();
     final title = switch (type) {
       AlertType.sickness => student != null
           ? 'Sickness Alert · ${student.name} (${route.code})'
@@ -340,30 +431,37 @@ class TransportController extends ChangeNotifier {
       lng: geo.lng,
       isCritical: type != AlertType.sickness,
       reportedBy: reportedBy,
-      timestamp: _currentTimeLabel(),
+      timestamp: ts,
       status: AlertStatus.active,
       acknowledgedByParent: false,
       timeline: createInitialAlertTimeline(
         type: type,
         routeCode: route.code,
         reportedBy: reportedBy,
-        timestamp: _currentTimeLabel(),
+        timestamp: ts,
         message: message,
       ),
     );
 
+    final updatedRoutes = List<BusRoute>.from(state.routes);
     if (type == AlertType.accident) {
-      _sirenSilenced = false;
-      _routes = List<BusRoute>.from(_routes);
-      _routes[routeIdx] = route.copyWith(activeStatus: RouteActiveStatus.alert);
+      updatedRoutes[routeIdx] =
+          route.copyWith(activeStatus: RouteActiveStatus.alert);
     }
 
-    _alerts = [alert, ..._alerts].take(40).toList();
+    state = state.copyWith(
+      routes: updatedRoutes,
+      alerts: [alert, ...state.alerts].take(40).toList(),
+      sirenSilenced: type == AlertType.accident ? false : state.sirenSilenced,
+    );
+    _repo.dispatchSafetyAlert(alert);
 
-    final tone = type == AlertType.sickness ? ToastTone.warning : ToastTone.critical;
+    final tone =
+        type == AlertType.sickness ? ToastTone.warning : ToastTone.critical;
     final label = switch (type) {
       AlertType.sickness => 'Sickness alert sent to parents & school.',
-      AlertType.accident => 'Accident alert broadcast to all parents on route.',
+      AlertType.accident =>
+        'Accident alert broadcast to all parents on route.',
       AlertType.sos => 'SOS emergency dispatched to parents & control room.',
     };
     _showToast(label, tone: tone);
@@ -371,10 +469,12 @@ class TransportController extends ChangeNotifier {
 
   void acknowledgeAlert(String alertId, {bool byParent = false}) {
     final ts = _currentTimeLabel();
-    _alerts = _alerts.map((a) {
+    SafetyAlert? updatedTarget;
+    final updatedAlerts = state.alerts.map((a) {
       if (a.id != alertId) return a;
-      return a.copyWith(
-        status: a.status == AlertStatus.active ? AlertStatus.acknowledged : a.status,
+      updatedTarget = a.copyWith(
+        status:
+            a.status == AlertStatus.active ? AlertStatus.acknowledged : a.status,
         acknowledgedByParent: byParent ? true : a.acknowledgedByParent,
         timeline: appendAlertTimelineStep(
           a.timeline,
@@ -385,7 +485,13 @@ class TransportController extends ChangeNotifier {
           actor: byParent ? 'Parent App' : 'School Control Room',
         ),
       );
+      return updatedTarget!;
     }).toList();
+
+    state = state.copyWith(alerts: updatedAlerts);
+    if (updatedTarget != null) {
+      _repo.updateAlertStatus(updatedTarget!);
+    }
     _showToast(
       byParent ? 'Alert acknowledged by parent.' : 'Alert marked acknowledged.',
       tone: ToastTone.info,
@@ -394,12 +500,13 @@ class TransportController extends ChangeNotifier {
 
   void resolveAlert(String alertId, String resolutionNote) {
     final ts = _currentTimeLabel();
-    final targetIdx = _alerts.indexWhere((a) => a.id == alertId);
-    final target = targetIdx == -1 ? null : _alerts[targetIdx];
+    final targetIdx = state.alerts.indexWhere((a) => a.id == alertId);
+    final target = targetIdx == -1 ? null : state.alerts[targetIdx];
+    SafetyAlert? resolvedTarget;
 
-    _alerts = _alerts.map((a) {
+    final updatedAlerts = state.alerts.map((a) {
       if (a.id != alertId) return a;
-      return a.copyWith(
+      resolvedTarget = a.copyWith(
         status: AlertStatus.resolved,
         resolutionNote: resolutionNote,
         timeline: appendAlertTimelineStep(
@@ -411,41 +518,47 @@ class TransportController extends ChangeNotifier {
           actor: 'School Control Room',
         ),
       );
+      return resolvedTarget!;
     }).toList();
 
+    var updatedRoutes = state.routes;
     if (target != null) {
-      final stillHasAccident = _alerts.any(
+      final stillHasAccident = updatedAlerts.any(
         (a) =>
             a.routeId == target.routeId &&
             a.type == AlertType.accident &&
             a.status != AlertStatus.resolved,
       );
       if (!stillHasAccident) {
-        _routes = _routes.map((r) {
+        updatedRoutes = state.routes.map((r) {
           if (r.id != target.routeId) return r;
           return r.copyWith(activeStatus: RouteActiveStatus.enRoute);
         }).toList();
       }
     }
 
-    _showToast('Alert resolved. Bus status restored to en route.', tone: ToastTone.success);
+    state = state.copyWith(alerts: updatedAlerts, routes: updatedRoutes);
+    if (resolvedTarget != null) {
+      _repo.updateAlertStatus(resolvedTarget!);
+    }
+    _showToast(
+      'Alert resolved. Bus status restored to en route.',
+      tone: ToastTone.success,
+    );
   }
 
   void resetDemoData() {
-    _routes = createInitialRoutes();
-    _students = createInitialStudents();
-    _drivers = createInitialDrivers();
-    _attendanceEvents = createInitialAttendanceEvents();
-    _alerts = createInitialAlerts();
-    _sirenSilenced = false;
-    _recomputeOptimizations();
+    final routes = _repo.loadInitialRoutes();
+    final students = _repo.loadInitialStudents();
+    state = state.copyWith(
+      routes: routes,
+      students: students,
+      drivers: _repo.loadInitialDrivers(),
+      attendanceEvents: _repo.loadInitialAttendanceEvents(),
+      alerts: _repo.loadInitialAlerts(),
+      optimizations: _computeOptimizations(routes, students),
+      sirenSilenced: false,
+    );
     _showToast('Demo reset to morning dispatch baseline.', tone: ToastTone.info);
-  }
-
-  @override
-  void dispose() {
-    _simTimer?.cancel();
-    _toastTimer?.cancel();
-    super.dispose();
   }
 }
