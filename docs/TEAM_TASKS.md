@@ -64,15 +64,44 @@ This document defines team ownership, deliverables, and the full task backlog re
 - [ ] **Polish UI to match Samarth's specs:** Bundle custom fonts, add animated pulse on active SOS/accident alerts, refine card borders/corner ticks and spacing
 - [ ] **Add missing prototype screens/flows:** Driver trip logs (odometer/fuel/maintenance), compliance expiry list, private-operator UPI fee screen, multi-child switching polish
 
-#### Phase B — Backend & Production Integration (Firebase)
+#### Phase B — Backend, Database & API Keys (Firebase)
+> **Current status:** Not yet built. Both `prototype/` and `apps/mobile/` currently run in offline **Demo Mode** using local seed data.
+
+**Database Schema & Storage Plan:**
+- **Cloud Firestore (Operational & Relational Data):**
+  - `schools/{schoolId}` — school profile, plan tier, active routes
+  - `vendors/{vendorId}` — `schoolId`, vendor name, `performanceScore`
+  - `vehicles/{vehicleId}` — `vendorId`, `regNumber`, `capacity`, `verified`
+  - `drivers/{driverId}` — `vendorId`, name, phone, `operatorType` (`school_contracted` | `private`), `verified`
+  - `routes/{routeId}` & `routes/{routeId}/stops/{stopId}` — stop coordinates, `geofenceRadius`, sequence, scheduled time
+  - `students/{studentId}` — `schoolId`, `parentId`, `routeId`, `stopId`, `rfidTag`, `biometricId`, `bloodGroup`, `medicalNotes`, `attendanceStatus`
+  - `trips/{tripId}` — `routeId`, `vehicleId`, `driverId`, `substituteDriverId`, `status` (`scheduled` | `active` | `delayed` | `completed` | `sos`), `startedAt`, `endedAt`
+  - `boardingEvents/{eventId}` — `tripId`, `studentId`, `type` (`boarded` | `alighted`), `method` (`rfid` | `fingerprint` | `face_match`), `scannedAt`
+  - `complianceDocs/{docId}` — `ownerType` (`driver` | `vehicle`), `ownerId`, `docType` (`dl` | `rc` | `fitness` | `permit` | `insurance` | `bg_check`), `storagePath`, `expiresAt`, `status`
+  - `incidentLogs/{incidentId}` — `tripId`, `severity`, `description`, `timeline[]`, `createdAt`
+  - `feeInvoices/{invoiceId}` — **private operators only** (`parentId`, `driverId`, `billingMonth`, `amountInr`, `status`, `pgOrderId`)
+  - `tripLogs/{logId}` — driver odometer, fuel liters, maintenance notes
+- **Firebase Realtime Database (Live Telemetry):**
+  - `/liveLocations/{vehicleId}` → `{ lat, lng, speedKmh, headingDeg, updatedAt }` (throttled every 5–10s while moving)
+- **Firebase Cloud Storage:**
+  - `/compliance/{ownerId}/{docType}.pdf` and `/incidents/{incidentId}/` attachments
+
+**API Keys & Backend Secrets Required (for Phase B):**
+- **Firebase Project Config:** `flutterfire configure` (`google-services.json`, `GoogleService-Info.plist`, `firebase_options.dart`) + Auth Phone OTP enabled
+- **Google Maps Platform:** `GOOGLE_MAPS_API_KEY` (Android/iOS Maps SDK + Routes API; restrict by package/bundle ID & SHA-1; store in `.env` / CI secrets, never commit real keys)
+- **FCM (Push Alerts):** Firebase Cloud Messaging server credentials for Cloud Functions
+- **UPI Payments (Private Operators):** Razorpay / Cashfree `KEY_ID` + `KEY_SECRET` + `WEBHOOK_SECRET` (stored in Firebase Functions Secrets, verified via HMAC)
+- **Optional SMS/WhatsApp Fallback:** MSG91 / Twilio API key for critical SOS/missed-stop fallback alerts
+
+**Implementation Checklist:**
 - [ ] Create Firebase project (Auth, Firestore, Realtime Database, Cloud Functions, Cloud Messaging, Storage)
-- [ ] Configure `flutterfire` for Android/iOS/Web and remove hardcoded demo-only state behind a repository interface
-- [ ] Implement Firebase Auth (Phone OTP for Parents/Drivers, Email/Role claims for School/Admin)
+- [ ] Configure `flutterfire` for Android/iOS/Web and abstract demo data behind repository interfaces
+- [ ] Implement Firebase Auth (Phone OTP for Parents/Drivers, Email/Role custom claims for School/Admin)
 - [ ] Write Firestore & RTDB Security Rules scoped by `schoolId`, `vendorId`, and `parentId`
-- [ ] Stream live GPS coordinates to RTDB (`/liveLocations/{vehicleId}`) with Android foreground service & battery-optimization handling
-- [ ] Add Cloud Functions for geofence evaluation, boarding scan attendance sync, compliance expiry checks, and FCM push fan-out
+- [ ] Stream live GPS coordinates to RTDB (`/liveLocations/{vehicleId}`) with Android foreground service & OEM battery-optimization handling
+- [ ] Deploy Cloud Functions (TypeScript/JS) for geofence evaluation, boarding scan attendance sync, compliance expiry checks, and FCM push fan-out
 - [ ] Integrate offline-first local queue (Hive/SQLite) for Driver App scans and trip logs on low-connectivity routes
-- [ ] Integrate Razorpay/Cashfree UPI checkout + webhook reconciliation for private operators only
+- [ ] Integrate Razorpay/Cashfree UPI checkout + idempotent webhook reconciliation for private operators only
 
 #### Phase C — Testing, CI/CD & Release
 - [x] GitHub Actions CI for Flutter (`analyze`, `test --coverage`, APK & Web builds)
