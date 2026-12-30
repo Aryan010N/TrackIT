@@ -15,8 +15,8 @@ This document defines team ownership, deliverables, and the full task backlog re
 | :--- | :--- | :--- |
 | **Soham** | Application Modules & Core Features | Transport/route logic, attendance & biometric workflows, safety alert flows, medical profiles, audio/siren/TTS, compliance rules (`prototype/`) |
 | **Samarth** | UI Design System & Landing Page | Color/contrast system, typography, animations, 3D landing page showcase (`apps/landing/`), screen layouts & visual specs for Flutter |
-| **Aryan** | Flutter App Integration & Architecture | Flutter state/architecture, integrating Soham's modules + Samarth's UI into `apps/mobile/`, Firebase backend, CI/CD pipelines, Git & releases |
-| **Dhanraj** | Flutter App Integration & Features | Flutter screens/widgets, Parent/Driver/School feature parity, testing, device verification, offline queueing, maps & payment flows |
+| **Aryan** | Flutter Frontend & Database | Flutter UI/UX integration (`apps/mobile/`), Samarth design fidelity, Firestore/RTDB schema & security rules, CI/CD, Git & releases |
+| **Dhanraj** | Flutter Backend & APIs | Firebase Auth, Cloud Functions, FCM push fan-out, live GPS telemetry streams, Razorpay/Cashfree UPI webhooks, backend testing |
 
 ---
 
@@ -52,7 +52,8 @@ This document defines team ownership, deliverables, and the full task backlog re
 - [x] Scaffold Flutter app (`apps/mobile/`) for Android, iOS, and Web
 - [x] Port core seed data, Haversine/route optimization, ETA, attendance, and alert logic into Dart
 - [x] Implement initial Parent, School, and Driver screens with live simulation and `TransitMap`
-- [x] Apply Samarth's dark obsidian + `#FFD21F` safety yellow theme to `apps/mobile/`
+- [x] Apply Samarth's dark obsidian + `#FFD21F` safety yellow theme, `Big Shoulders Display` / `Inter` / `JetBrains Mono` fonts, `.glass` corner-bracket cards, and `ping-ring` / `warn` / `slide-in` animations to `apps/mobile/`
+- [x] Migrate state management to **Riverpod** (`flutter_riverpod`) with `ITransportRepository` + `MockTransportRepository` (`Demo Mode`) and `TODO(Dhanraj - Backend)` / `TODO(Aryan - DB)` integration seams
 - [x] **Port Soham's new JS modules into Flutter (`lib/core/`, `lib/parent/`, `lib/school/`, `lib/driver/`, `lib/shell/`):**
   - [x] `AlertTimelineWidget` (timestamped status progression for sickness/SOS/accident alerts)
   - [x] `RouteComparisonCard` widget (before vs. after distance, fuel, CO₂, cost)

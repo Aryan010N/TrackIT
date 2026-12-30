@@ -120,7 +120,7 @@ flowchart TB
 
 | Layer | Technology | Rationale |
 | :--- | :--- | :--- |
-| **Mobile Apps (Parent & Driver)** | Flutter (Dart), Riverpod / Bloc | Single codebase for Android (primary market) and iOS; strong background location and BLE plugin ecosystem |
+| **Mobile Apps (Parent, School & Driver)** | Flutter (Dart), **Riverpod** (`flutter_riverpod`), `google_fonts` | Single codebase for Android & iOS; Riverpod provides compile-safe DI (`transportRepositoryProvider`) so `MockTransportRepository` (Demo Mode) swaps cleanly to Firebase without touching UI |
 | **Web Prototype** | React 19 + Vite + **JavaScript** (`jsconfig.json`) + Tailwind CSS + Three.js | Primary web reference for TrackIT modules (`AlertTimeline`, `RouteComparisonCard`, `ScanSimulatorModal`, `Scene3DBackground`, `ForumIntroOverlay`, Web Audio siren, TTS & intro chimes) |
 | **3D Landing & UI System** | React 19 + Vite + Three.js + Lenis | Scroll-driven 3D showcase and visual design tokens (`#080A0C` obsidian + `#FFD21F` school-bus yellow) applied to Flutter |
 | **Authentication** | Firebase Auth | Phone OTP for parents/drivers; email/password (or SSO) with custom role claims for school/platform admins |
@@ -339,9 +339,10 @@ stateDiagram-v2
 
 See [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md) for the full role matrix, completed work, and remaining task backlog:
 
-- **Soham:** Application modules, transport/safety logic, and feature specs (`prototype/` — JavaScript)
-- **Samarth:** UI design system (colors, contrast, typography, animations) and 3D landing page showcase (`apps/landing/`)
-- **Aryan & Dhanraj:** Flutter app integration, Firebase backend, CI/CD, testing, and final release (`apps/mobile/`)
+- **Soham:** Features, business logic, and JavaScript web demo (`prototype/`)
+- **Samarth:** UI/UX design system — fonts (`Big Shoulders Display`, `Inter`, `JetBrains Mono`), color/contrast tokens, animations, and 3D showcase (`apps/landing/`)
+- **Aryan (Repo Owner):** Flutter frontend integration & database management (`apps/mobile/` + Firestore/RTDB schema)
+- **Dhanraj:** Flutter backend tasks & API integration (Firebase Auth, Cloud Functions, FCM, UPI webhooks)
 
 ## Repository Structure
 
@@ -451,5 +452,7 @@ npm run dev
 
 ### Prerequisites
 - Flutter SDK (3.x+)
+- **Android SDK** (Android Studio / command-line tools) to build/run Android APKs
+- **Xcode** (macOS only) to build/run iOS IPAs
 - Node.js (20.x+) & npm/bun
 - Optional for live maps/backend integration: Google Maps API key and Firebase project (Auth, Firestore, Realtime Database, Storage, Functions, Cloud Messaging)
