@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/state/transport_controller.dart';
@@ -6,45 +7,24 @@ import 'shell/home_shell.dart';
 import 'shell/splash_screen.dart';
 
 void main() {
-  runApp(const TrackItApp());
+  runApp(const ProviderScope(child: TrackItApp()));
 }
 
-class TrackItApp extends StatefulWidget {
+class TrackItApp extends ConsumerWidget {
   const TrackItApp({super.key});
 
   @override
-  State<TrackItApp> createState() => _TrackItAppState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(transportControllerProvider);
+    final controller = ref.read(transportControllerProvider.notifier);
 
-class _TrackItAppState extends State<TrackItApp> {
-  late final TransportController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TransportController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'TrackIT',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark(),
-          home: _controller.showIntro
-              ? SplashScreen(onEnter: _controller.enterFromSplash)
-              : HomeShell(controller: _controller),
-        );
-      },
+    return MaterialApp(
+      title: 'TrackIT',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.dark(),
+      home: state.showIntro
+          ? SplashScreen(onEnter: controller.enterFromSplash)
+          : const HomeShell(),
     );
   }
 }

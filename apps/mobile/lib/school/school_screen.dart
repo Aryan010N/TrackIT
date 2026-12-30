@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models/transport_models.dart';
@@ -12,16 +13,14 @@ import '../core/widgets/transit_map.dart';
 
 enum _SchoolTab { routing, biometrics, alerts }
 
-class SchoolScreen extends StatefulWidget {
-  const SchoolScreen({super.key, required this.controller});
-
-  final TransportController controller;
+class SchoolScreen extends ConsumerStatefulWidget {
+  const SchoolScreen({super.key});
 
   @override
-  State<SchoolScreen> createState() => _SchoolScreenState();
+  ConsumerState<SchoolScreen> createState() => _SchoolScreenState();
 }
 
-class _SchoolScreenState extends State<SchoolScreen> {
+class _SchoolScreenState extends ConsumerState<SchoolScreen> {
   _SchoolTab _tab = _SchoolTab.routing;
   String _selectedMapRouteId = 'r-04';
   ScanMethod _quickMethod = ScanMethod.fingerprint;
@@ -38,17 +37,18 @@ class _SchoolScreenState extends State<SchoolScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final attSummary = calculateAttendanceSummary(c.students);
-    final alertSummary = summarizeActiveAlerts(c.alerts);
+    final s = ref.watch(transportControllerProvider);
+    final c = ref.read(transportControllerProvider.notifier);
+    final attSummary = calculateAttendanceSummary(s.students);
+    final alertSummary = summarizeActiveAlerts(s.alerts);
 
-    final totalDistanceSaved = c.optimizations.values
+    final totalDistanceSaved = s.optimizations.values
         .fold<double>(0, (sum, o) => sum + o.distanceSavedKm);
-    final totalFuelSaved = c.optimizations.values
+    final totalFuelSaved = s.optimizations.values
         .fold<double>(0, (sum, o) => sum + o.fuelSavedLitres);
-    final totalCostSaved = c.optimizations.values
+    final totalCostSaved = s.optimizations.values
         .fold<int>(0, (sum, o) => sum + o.fuelCostSavedInr);
-    final totalSkippedStops = c.optimizations.values
+    final totalSkippedStops = s.optimizations.values
         .fold<int>(0, (sum, o) => sum + o.skippedStops.length);
 
     return SingleChildScrollView(
@@ -56,14 +56,14 @@ class _SchoolScreenState extends State<SchoolScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'DPS Pune · Core Control Room',
-            style: TextStyle(fontSize: 12, color: AppColors.inkSubtle, fontWeight: FontWeight.w500),
+          Text(
+            'DPS PUNE · CORE CONTROL ROOM',
+            style: AppTypography.mono(10.5, letterSpacing: 1.8),
           ),
-          const SizedBox(height: 2),
-          const Text(
-            'Transport Safety Command',
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: AppColors.ink),
+          const SizedBox(height: 4),
+          Text(
+            'TRANSPORT SAFETY COMMAND',
+            style: AppTypography.display(30),
           ),
           const SizedBox(height: 14),
 
@@ -137,9 +137,9 @@ class _SchoolScreenState extends State<SchoolScreen> {
 
           const SizedBox(height: 16),
 
-          if (_tab == _SchoolTab.routing) _buildRoutingTab(c),
-          if (_tab == _SchoolTab.biometrics) _buildBiometricsTab(c),
-          if (_tab == _SchoolTab.alerts) _buildAlertsTab(c),
+          if (_tab == _SchoolTab.routing) _buildRoutingTab(s),
+          if (_tab == _SchoolTab.biometrics) _buildBiometricsTab(s, c),
+          if (_tab == _SchoolTab.alerts) _buildAlertsTab(s, c),
 
           const SizedBox(height: 24),
         ],
@@ -174,7 +174,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
     );
   }
 
-  Widget _buildRoutingTab(TransportController c) {
+  Widget _buildRoutingTab(TransportState s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -195,11 +195,11 @@ class _SchoolScreenState extends State<SchoolScreen> {
                 ),
                 const SizedBox(height: 12),
                 TransitMap(
-                  routes: c.routes,
-                  optimizations: c.optimizations,
+                  routes: s.routes,
+                  optimizations: s.optimizations,
                   activeRouteId: _selectedMapRouteId,
                   showAllRoutes: true,
-                  alerts: c.alerts,
+                  alerts: s.alerts,
                   height: 280,
                   onSelectRoute: (id) => setState(() => _selectedMapRouteId = id),
                 ),
@@ -209,7 +209,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
         ),
         const SizedBox(height: 14),
         RouteSavingsChart(
-          savings: buildFleetRoundTripSavings(c.routes, c.optimizations),
+          savings: buildFleetRoundTripSavings(s.routes, s.optimizations),
         ),
         const SizedBox(height: 14),
         Card(
@@ -229,11 +229,11 @@ class _SchoolScreenState extends State<SchoolScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                for (var i = 0; i < c.routes.length; i++) ...[
+                for (var i = 0; i < s.routes.length; i++) ...[
                   if (i > 0) const Divider(height: 22),
                   Builder(builder: (_) {
-                    final route = c.routes[i];
-                    final opt = c.optimizations[route.id]!;
+                    final route = s.routes[i];
+                    final opt = s.optimizations[route.id]!;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -262,7 +262,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 3),
                             child: Text(
-                              'Skipped: ${opt.skippedStops.map((s) => s.name).join(', ')}',
+                              'Skipped: ${opt.skippedStops.map((st) => st.name).join(', ')}',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -277,7 +277,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
                           label: '${opt.activeStops.length} active stops',
                           rightText:
                               '${opt.optimizedDistanceKm.toStringAsFixed(1)} / ${opt.originalDistanceKm.toStringAsFixed(1)} km',
-                          moving: c.simulationRunning &&
+                          moving: s.simulationRunning &&
                               route.activeStatus != RouteActiveStatus.alert,
                           delayed: route.activeStatus == RouteActiveStatus.alert,
                         ),
@@ -293,7 +293,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
     );
   }
 
-  Widget _buildBiometricsTab(TransportController c) {
+  Widget _buildBiometricsTab(TransportState s, TransportController c) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -325,12 +325,12 @@ class _SchoolScreenState extends State<SchoolScreen> {
               ],
             ),
             const Divider(height: 16),
-            for (var i = 0; i < c.students.length; i++) ...[
+            for (var i = 0; i < s.students.length; i++) ...[
               if (i > 0) const Divider(),
               Builder(builder: (_) {
-                final stu = c.students[i];
-                final route = c.routes.firstWhere((r) => r.id == stu.routeId);
-                final stop = route.stops.firstWhere((s) => s.id == stu.stopId);
+                final stu = s.students[i];
+                final route = s.routes.firstWhere((r) => r.id == stu.routeId);
+                final stop = route.stops.firstWhere((st) => st.id == stu.stopId);
                 final isAbsent = stu.attendanceStatus == AttendanceStatus.onLeave;
 
                 final (statusText, statusColor) = switch (stu.attendanceStatus) {
@@ -423,10 +423,10 @@ class _SchoolScreenState extends State<SchoolScreen> {
     );
   }
 
-  Widget _buildAlertsTab(TransportController c) {
+  Widget _buildAlertsTab(TransportState s, TransportController c) {
     final filtered = _alertFilter == null
-        ? c.alerts
-        : c.alerts.where((a) => a.type == _alertFilter).toList();
+        ? s.alerts
+        : s.alerts.where((a) => a.type == _alertFilter).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -476,7 +476,7 @@ class _SchoolScreenState extends State<SchoolScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: _dispatchRouteId,
                   items: [
-                    for (final r in c.routes)
+                    for (final r in s.routes)
                       DropdownMenuItem(
                         value: r.id,
                         child: Text('${r.code} · ${r.vehicleNumber}', style: const TextStyle(fontSize: 12.5)),

@@ -1,11 +1,13 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens adapted from Samarth's TrackIT UI system (high-contrast
-/// dark obsidian + school-bus safety yellow).
+/// Design tokens matching Samarth's TrackIT UI system (`Samarth1719/trackit`):
+/// - Fonts: Big Shoulders Display (display), Inter (body), JetBrains Mono (mono/eyebrows)
+/// - Palette: #080A0C obsidian, #1B1F22 charcoal, #FFD21F school-bus yellow, #F5F5F2 bone
 class AppColors {
   // Primary safety accent (school-bus yellow)
   static const Color brand = Color(0xFFFFD21F);
-  static const Color brandHover = Color(0xFFE5BC18);
+  static const Color brandHover = Color(0xFFFFE04F);
   static const Color brandDeep = Color(0xFF080A0C);
   static const Color brandSoft = Color(0xFF2B2610);
   static const Color brandBorder = Color(0xFF8C7311);
@@ -49,6 +51,37 @@ class AppColors {
   static const Color routeR11 = Color(0xFF60A5FA);
 }
 
+class AppTypography {
+  static TextStyle display(
+    double size, {
+    Color color = AppColors.ink,
+    FontWeight weight = FontWeight.w800,
+    double height = 0.94,
+  }) {
+    return GoogleFonts.bigShouldersDisplay(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: -0.2,
+    );
+  }
+
+  static TextStyle mono(
+    double size, {
+    Color color = AppColors.brand,
+    FontWeight weight = FontWeight.w600,
+    double letterSpacing = 1.6,
+  }) {
+    return GoogleFonts.jetBrainsMono(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: letterSpacing,
+    );
+  }
+}
+
 class AppTheme {
   static ThemeData light() => dark();
 
@@ -69,7 +102,15 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.canvas,
     );
 
+    final interFamily = GoogleFonts.inter().fontFamily;
+    final interTheme = base.textTheme.apply(
+      fontFamily: interFamily,
+      bodyColor: AppColors.ink,
+      displayColor: AppColors.ink,
+    );
+
     return base.copyWith(
+      textTheme: interTheme,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.ink2,
         foregroundColor: AppColors.ink,
@@ -81,7 +122,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(4),
           side: const BorderSide(color: AppColors.line),
         ),
       ),
@@ -95,8 +136,8 @@ class AppTheme {
         indicatorColor: AppColors.brandSoft,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 11.5,
+          return GoogleFonts.jetBrainsMono(
+            fontSize: 10.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? AppColors.brand : AppColors.inkSubtle,
           );
@@ -112,28 +153,35 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.brand,
           foregroundColor: AppColors.onBrand,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          textStyle: GoogleFonts.inter(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
           side: const BorderSide(color: AppColors.lineStrong),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surfaceElevated,
         selectedColor: AppColors.brand,
         side: const BorderSide(color: AppColors.line),
-        labelStyle: const TextStyle(color: AppColors.inkMuted, fontSize: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
+        labelStyle: GoogleFonts.jetBrainsMono(
+          color: AppColors.inkMuted,
+          fontSize: 11,
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.lineStrong),
+          borderRadius: BorderRadius.circular(4),
+          side: const BorderSide(color: AppColors.brandBorder),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -141,21 +189,17 @@ class AppTheme {
         fillColor: AppColors.ink2,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(3),
           borderSide: const BorderSide(color: AppColors.lineStrong),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(3),
           borderSide: const BorderSide(color: AppColors.lineStrong),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(3),
           borderSide: const BorderSide(color: AppColors.brand, width: 1.5),
         ),
-      ),
-      textTheme: base.textTheme.apply(
-        bodyColor: AppColors.ink,
-        displayColor: AppColors.ink,
       ),
     );
   }

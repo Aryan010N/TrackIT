@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models/transport_models.dart';
@@ -9,46 +10,45 @@ import '../core/widgets/bus_progress_bar.dart';
 import '../core/widgets/scan_simulator_modal.dart';
 import '../core/widgets/status_widgets.dart';
 
-class DriverScreen extends StatefulWidget {
-  const DriverScreen({super.key, required this.controller});
-
-  final TransportController controller;
+class DriverScreen extends ConsumerStatefulWidget {
+  const DriverScreen({super.key});
 
   @override
-  State<DriverScreen> createState() => _DriverScreenState();
+  ConsumerState<DriverScreen> createState() => _DriverScreenState();
 }
 
-class _DriverScreenState extends State<DriverScreen> {
+class _DriverScreenState extends ConsumerState<DriverScreen> {
   ScanMethod _scanMethod = ScanMethod.rfidCard;
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final route = c.routes.firstWhere(
-      (r) => r.id == c.selectedDriverRouteId,
-      orElse: () => c.routes.first,
+    final s = ref.watch(transportControllerProvider);
+    final c = ref.read(transportControllerProvider.notifier);
+    final route = s.routes.firstWhere(
+      (r) => r.id == s.selectedDriverRouteId,
+      orElse: () => s.routes.first,
     );
-    final driver = c.drivers.firstWhere(
+    final driver = s.drivers.firstWhere(
       (d) => d.id == route.driverId,
-      orElse: () => c.drivers.first,
+      orElse: () => s.drivers.first,
     );
-    final opt = c.optimizations[route.id]!;
+    final opt = s.optimizations[route.id]!;
     final routeStudents =
-        c.students.where((s) => s.routeId == route.id).toList();
+        s.students.where((st) => st.routeId == route.id).toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Driver Console · Simplified Operations',
-            style: TextStyle(fontSize: 12, color: AppColors.inkSubtle, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 2),
           Text(
-            driver.name,
-            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: AppColors.ink),
+            'DRIVER CONSOLE · SIMPLIFIED OPERATIONS',
+            style: AppTypography.mono(10.5, letterSpacing: 1.8),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            driver.name.toUpperCase(),
+            style: AppTypography.display(30),
           ),
           Text(
             'Route ${route.code} · ${route.vehicleNumber} · ${route.name}',
@@ -59,7 +59,7 @@ class _DriverScreenState extends State<DriverScreen> {
           DropdownButtonFormField<String>(
             initialValue: route.id,
             items: [
-              for (final r in c.routes)
+              for (final r in s.routes)
                 DropdownMenuItem(
                   value: r.id,
                   child: Text(
@@ -85,7 +85,7 @@ class _DriverScreenState extends State<DriverScreen> {
                 label:
                     '${route.code} Route (${opt.activeStops.length} active · ${opt.skippedStops.length} skipped)',
                 rightText: '-${opt.fuelSavedLitres.toStringAsFixed(2)} L saved',
-                moving: c.simulationRunning &&
+                moving: s.simulationRunning &&
                     route.activeStatus != RouteActiveStatus.alert,
                 delayed: route.activeStatus == RouteActiveStatus.alert,
                 stops: [

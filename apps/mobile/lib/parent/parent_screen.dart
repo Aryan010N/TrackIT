@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models/transport_models.dart';
@@ -8,30 +9,32 @@ import '../core/widgets/alert_modals.dart';
 import '../core/widgets/alert_timeline.dart';
 import '../core/widgets/bus_progress_bar.dart';
 import '../core/widgets/route_comparison_card.dart';
+import '../core/widgets/samarth_surfaces.dart';
 import '../core/widgets/status_widgets.dart';
 import '../core/widgets/transit_map.dart';
 
-class ParentScreen extends StatelessWidget {
-  const ParentScreen({super.key, required this.controller});
-
-  final TransportController controller;
+class ParentScreen extends ConsumerWidget {
+  const ParentScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(transportControllerProvider);
+    final controller = ref.read(transportControllerProvider.notifier);
+
     final parentChildren =
-        controller.students.where((s) => s.isParentChild).toList();
+        state.students.where((s) => s.isParentChild).toList();
     final activeChild = parentChildren.firstWhere(
-      (c) => c.id == controller.selectedChildId,
+      (c) => c.id == state.selectedChildId,
       orElse: () => parentChildren.first,
     );
-    final activeRoute = controller.routes.firstWhere(
+    final activeRoute = state.routes.firstWhere(
       (r) => r.id == activeChild.routeId,
-      orElse: () => controller.routes.first,
+      orElse: () => state.routes.first,
     );
-    final opt = controller.optimizations[activeRoute.id]!;
-    final driver = controller.drivers.firstWhere(
+    final opt = state.optimizations[activeRoute.id]!;
+    final driver = state.drivers.firstWhere(
       (d) => d.id == activeRoute.driverId,
-      orElse: () => controller.drivers.first,
+      orElse: () => state.drivers.first,
     );
     final childStopMeta = opt.stopMeta.firstWhere(
       (m) => m.stop.id == activeChild.stopId,
@@ -39,10 +42,10 @@ class ParentScreen extends StatelessWidget {
     );
 
     final routeAlerts =
-        controller.alerts.where((a) => a.routeId == activeRoute.id).toList();
+        state.alerts.where((a) => a.routeId == activeRoute.id).toList();
     final activeRouteAlerts =
         routeAlerts.where((a) => a.status != AlertStatus.resolved).toList();
-    final childEvents = controller.attendanceEvents
+    final childEvents = state.attendanceEvents
         .where((e) => e.studentId == activeChild.id || e.routeId == activeRoute.id)
         .take(6)
         .toList();
@@ -65,14 +68,14 @@ class ParentScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header
-          const Text(
-            'Parent Safety & Live Route View',
-            style: TextStyle(fontSize: 12, color: AppColors.inkSubtle, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 2),
           Text(
-            activeChild.name,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink),
+            'PARENT SAFETY & LIVE ROUTE VIEW',
+            style: AppTypography.mono(10.5, letterSpacing: 1.8),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            activeChild.name.toUpperCase(),
+            style: AppTypography.display(32),
           ),
           Text(
             'Grade ${activeChild.grade}-${activeChild.section} · Route ${activeRoute.code} · ${activeRoute.vehicleNumber}',
@@ -98,7 +101,7 @@ class ParentScreen extends StatelessWidget {
                   children: [
                     for (final child in parentChildren) ...[
                       Builder(builder: (_) {
-                        final code = controller.routes
+                        final code = state.routes
                             .firstWhere((r) => r.id == child.routeId)
                             .code;
                         final selected = child.id == activeChild.id;
@@ -158,13 +161,19 @@ class ParentScreen extends StatelessWidget {
             ],
           ),
 
-          // Active Alerts Banner
+          // Active Alerts Banner with Samarth warn pulse
           if (activeRouteAlerts.isNotEmpty) ...[
             const SizedBox(height: 14),
             for (final al in activeRouteAlerts) ...[
-              _AlertBanner(
-                alert: al,
-                onAcknowledge: () => controller.acknowledgeAlert(al.id, byParent: true),
+              WarnPulseContainer(
+                pulseColor: al.type == AlertType.sickness
+                    ? AppColors.brand
+                    : AppColors.danger,
+                child: _AlertBanner(
+                  alert: al,
+                  onAcknowledge: () =>
+                      controller.acknowledgeAlert(al.id, byParent: true),
+                ),
               ),
               const SizedBox(height: 8),
             ],
@@ -213,11 +222,11 @@ class ParentScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   TransitMap(
-                    routes: controller.routes,
-                    optimizations: controller.optimizations,
+                    routes: state.routes,
+                    optimizations: state.optimizations,
                     activeRouteId: activeRoute.id,
                     highlightStopId: activeChild.stopId,
-                    alerts: controller.alerts,
+                    alerts: state.alerts,
                     height: 260,
                   ),
                   const SizedBox(height: 14),
@@ -225,7 +234,7 @@ class ParentScreen extends StatelessWidget {
                     percent: activeRoute.progress * 100,
                     label: '${activeRoute.code} Trip Progress',
                     rightText: '${opt.optimizedDistanceKm.toStringAsFixed(1)} km active',
-                    moving: controller.simulationRunning &&
+                    moving: state.simulationRunning &&
                         activeRoute.activeStatus != RouteActiveStatus.alert,
                     delayed: activeRoute.activeStatus == RouteActiveStatus.alert,
                     stops: [
@@ -635,7 +644,7 @@ class ParentScreen extends StatelessWidget {
                     if (i > 0) const Divider(),
                     Builder(builder: (_) {
                       final ev = childEvents[i];
-                      final stu = controller.students.firstWhere(
+                      final stu = state.students.firstWhere(
                         (s) => s.id == ev.studentId,
                         orElse: () => activeChild,
                       );

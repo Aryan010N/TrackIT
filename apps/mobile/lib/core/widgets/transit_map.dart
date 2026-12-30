@@ -17,7 +17,7 @@ Color routeColorForId(String routeId) {
   }
 }
 
-class TransitMap extends StatelessWidget {
+class TransitMap extends StatefulWidget {
   const TransitMap({
     super.key,
     required this.routes,
@@ -40,34 +40,63 @@ class TransitMap extends StatelessWidget {
   final ValueChanged<String>? onSelectRoute;
 
   @override
+  State<TransitMap> createState() => _TransitMapState();
+}
+
+class _TransitMapState extends State<TransitMap>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final visibleRoutes = showAllRoutes
-        ? routes
-        : routes.where((r) => r.id == activeRouteId).toList();
+    final visibleRoutes = widget.showAllRoutes
+        ? widget.routes
+        : widget.routes.where((r) => r.id == widget.activeRouteId).toList();
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(4),
       child: Container(
-        height: height,
+        height: widget.height,
         width: double.infinity,
         decoration: BoxDecoration(
           color: const Color(0xFF0D1114),
           border: Border.all(color: AppColors.lineStrong),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(
-                painter: _TransitMapPainter(
-                  routes: visibleRoutes,
-                  optimizations: optimizations,
-                  activeRouteId: activeRouteId,
-                  highlightStopId: highlightStopId,
-                  alerts: alerts
-                      .where((a) => a.status != AlertStatus.resolved)
-                      .toList(),
-                ),
+              child: AnimatedBuilder(
+                animation: _pulseController,
+                builder: (context, _) {
+                  return CustomPaint(
+                    painter: _TransitMapPainter(
+                      routes: visibleRoutes,
+                      optimizations: widget.optimizations,
+                      activeRouteId: widget.activeRouteId,
+                      highlightStopId: widget.highlightStopId,
+                      alerts: widget.alerts
+                          .where((a) => a.status != AlertStatus.resolved)
+                          .toList(),
+                      pulsePhase: _pulseController.value,
+                    ),
+                  );
+                },
               ),
             ),
             // Legend chip
@@ -94,7 +123,7 @@ class TransitMap extends StatelessWidget {
               ),
             ),
             // Route switcher pills when showing all routes
-            if (showAllRoutes)
+            if (widget.showAllRoutes)
               Positioned(
                 bottom: 10,
                 left: 10,
@@ -103,26 +132,26 @@ class TransitMap extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final route in routes)
+                      for (final route in widget.routes)
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: onSelectRoute == null
+                            borderRadius: BorderRadius.circular(4),
+                            onTap: widget.onSelectRoute == null
                                 ? null
-                                : () => onSelectRoute!(route.id),
+                                : () => widget.onSelectRoute!(route.id),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: route.id == activeRouteId
+                                color: route.id == widget.activeRouteId
                                     ? routeColorForId(route.id)
                                     : AppColors.ink2.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
-                                  color: route.id == activeRouteId
+                                  color: route.id == widget.activeRouteId
                                       ? routeColorForId(route.id)
                                       : AppColors.lineStrong,
                                 ),
@@ -132,7 +161,7 @@ class TransitMap extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: route.id == activeRouteId
+                                  color: route.id == widget.activeRouteId
                                       ? AppColors.canvas
                                       : AppColors.ink,
                                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -239,6 +268,7 @@ class _TransitMapPainter extends CustomPainter {
     required this.optimizations,
     required this.activeRouteId,
     required this.alerts,
+    required this.pulsePhase,
     this.highlightStopId,
   });
 
@@ -247,6 +277,7 @@ class _TransitMapPainter extends CustomPainter {
   final String activeRouteId;
   final String? highlightStopId;
   final List<SafetyAlert> alerts;
+  final double pulsePhase;
 
   static const double _designWidth = 960;
   static const double _designHeight = 480;
@@ -474,14 +505,20 @@ class _TransitMapPainter extends CustomPainter {
         }
       }
 
-      // Live bus marker
+      // Live bus marker with Samarth ping-ring radar ripple
       final busPos = _interpolateOffsets(activePoints, route.progress);
       final hasAlert = alerts.any((a) => a.routeId == route.id);
-      if (hasAlert) {
+      if (isSelected || hasAlert) {
+        final ringRadius = 10.0 + pulsePhase * 18.0;
+        final ringAlpha = (1.0 - pulsePhase) * (hasAlert ? 0.65 : 0.4);
         canvas.drawCircle(
           busPos,
-          18,
-          Paint()..color = AppColors.danger.withValues(alpha: 0.28),
+          ringRadius,
+          Paint()
+            ..color = (hasAlert ? AppColors.danger : baseColor)
+                .withValues(alpha: ringAlpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
         );
       }
       canvas.drawCircle(

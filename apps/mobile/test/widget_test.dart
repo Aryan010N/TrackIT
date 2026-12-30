@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trackit_app/core/data/seed_data.dart';
 import 'package:trackit_app/core/models/transport_models.dart';
+import 'package:trackit_app/core/repositories/transport_repository.dart';
 import 'package:trackit_app/core/utils/transport_logic.dart';
 import 'package:trackit_app/main.dart';
 
@@ -77,29 +79,40 @@ void main() {
     expect(updated.last.stage, 'acknowledged');
   });
 
+  test('MockTransportRepository runs in Demo Mode with seeded data', () {
+    final repo = MockTransportRepository();
+    expect(repo.isDemoMode, isTrue);
+    expect(repo.loadInitialRoutes().length, 3);
+    expect(repo.loadInitialStudents().isNotEmpty, isTrue);
+  });
+
   testWidgets('TrackIT modular app launches, shows Demo Mode, and switches roles',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const TrackItApp());
+    await tester.pumpWidget(const ProviderScope(child: TrackItApp()));
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('TrackIT'), findsOneWidget);
-    expect(find.text('Parent App'), findsOneWidget);
-    expect(find.text('School Control Room'), findsOneWidget);
-    expect(find.text('Driver Console'), findsOneWidget);
+    expect(find.text('EVERY RIDE.\nACCOUNTED FOR.'), findsOneWidget);
+    expect(find.text('PARENT MODULE'), findsOneWidget);
+    expect(find.text('SCHOOL MODULE'), findsOneWidget);
+    expect(find.text('DRIVER MODULE'), findsOneWidget);
 
-    await tester.tap(find.text('Parent App'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('PARENT MODULE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('DEMO MODE · Sample DPS Pune data (no backend required)'), findsOneWidget);
-    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('AARAV SHARMA'), findsOneWidget);
     expect(find.text('SOS Alert'), findsOneWidget);
 
     await tester.tap(find.text('Schools'));
-    await tester.pumpAndSettle();
-    expect(find.text('Transport Safety Command'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('TRANSPORT SAFETY COMMAND'), findsOneWidget);
     expect(find.text('Fleet Round-Trip Savings'), findsOneWidget);
 
     await tester.tap(find.text('Driver'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Instant Parent Emergency Alerts'), findsOneWidget);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models/transport_models.dart';
@@ -8,20 +9,21 @@ import '../driver/driver_screen.dart';
 import '../parent/parent_screen.dart';
 import '../school/school_screen.dart';
 
-class HomeShell extends StatelessWidget {
-  const HomeShell({super.key, required this.controller});
-
-  final TransportController controller;
+class HomeShell extends ConsumerWidget {
+  const HomeShell({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final body = switch (controller.role) {
-      StakeholderRole.parents => ParentScreen(controller: controller),
-      StakeholderRole.schools => SchoolScreen(controller: controller),
-      StakeholderRole.drivers => DriverScreen(controller: controller),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(transportControllerProvider);
+    final controller = ref.read(transportControllerProvider.notifier);
+
+    final body = switch (state.role) {
+      StakeholderRole.parents => const ParentScreen(),
+      StakeholderRole.schools => const SchoolScreen(),
+      StakeholderRole.drivers => const DriverScreen(),
     };
 
-    final navIndex = controller.role.index;
+    final navIndex = state.role.index;
 
     return Scaffold(
       appBar: AppBar(
@@ -29,27 +31,22 @@ class HomeShell extends StatelessWidget {
         title: Row(
           children: [
             Container(
-              width: 30,
-              height: 30,
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
                 color: AppColors.brand,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(3),
               ),
               child: const Icon(
                 Icons.directions_bus_filled_rounded,
                 color: AppColors.onBrand,
-                size: 18,
+                size: 17,
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'TrackIT',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-                color: AppColors.brand,
-              ),
+            Text(
+              'TRACKIT',
+              style: AppTypography.display(24, color: AppColors.brand),
             ),
           ],
         ),
@@ -59,12 +56,12 @@ class HomeShell extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: controller.soundEnabled ? 'Mute alert sounds' : 'Enable alert sounds',
+            tooltip: state.soundEnabled ? 'Mute alert sounds' : 'Enable alert sounds',
             onPressed: controller.toggleSound,
             icon: Icon(
-              controller.soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              state.soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
               size: 20,
-              color: controller.soundEnabled ? AppColors.brand : AppColors.inkSubtle,
+              color: state.soundEnabled ? AppColors.brand : AppColors.inkSubtle,
             ),
           ),
           IconButton(
@@ -85,16 +82,16 @@ class HomeShell extends StatelessWidget {
                 foregroundColor: AppColors.onBrand,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 minimumSize: Size.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
               ),
               onPressed: controller.toggleSimulation,
               icon: Icon(
-                controller.simulationRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                state.simulationRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 size: 16,
               ),
               label: Text(
-                controller.simulationRunning ? 'Live' : 'Paused',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                state.simulationRunning ? 'LIVE' : 'PAUSED',
+                style: AppTypography.mono(10.5, color: AppColors.onBrand, letterSpacing: 1.0),
               ),
             ),
           ),
@@ -102,20 +99,20 @@ class HomeShell extends StatelessWidget {
       ),
       body: Column(
         children: [
-          const DemoModeBanner(),
-          if (controller.isSirenActive)
+          if (state.isDemoMode) const DemoModeBanner(),
+          if (state.isSirenActive)
             SirenAlertBar(onSilence: controller.silenceSiren),
           Expanded(
             child: Stack(
               children: [
                 body,
-                if (controller.toastMessage != null)
+                if (state.toastMessage != null)
                   Positioned(
                     top: 12,
                     left: 12,
                     right: 12,
                     child: ToastBanner(
-                      message: controller.toastMessage!,
+                      message: state.toastMessage!,
                       onDismiss: controller.clearToast,
                     ),
                   ),
